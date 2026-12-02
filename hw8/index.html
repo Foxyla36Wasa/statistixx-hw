@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>HW8</title>
+<style>
+body{font:14px monospace;max-width:960px;margin:1em auto;padding:0 1em}
+input{width:4em}
+textarea{width:100%;font:inherit}
+pre{white-space:pre-wrap}
+canvas{border:1px solid #aaa;max-width:100%;height:auto;margin:2px}
+</style>
+<script src="../localisation.js"></script>
+
+<p><a href="../hw1/">HW1</a> | <a href="../hw2/">HW2</a> | <a href="../hw2-b/">HW2-B</a> | <a href="../hw3/">HW3</a> | <a href="../hw4/">HW4</a> | <a href="../hw5/">HW5</a> | <a href="../hw6/">HW6</a> | <a href="../hw7/">HW7</a> | <a href="../hw8/">HW8</a> |
+<select id=lang><option value=en>ENG</option><option value=it>ITA</option></select>
+<button id=dl data-t=dl></button></p>
+
+<h3 data-t=h1></h3>
+
+<h3 data-t=hLs></h3>
+<div data-t=deriv></div>
+
+<h3 data-t=hData></h3>
+<p><span data-t=intro></span>
+<br>n <input id=n value=50> seed <input id=seed value=1> <button id=gen data-t=gen></button></p>
+<p><span data-t=dataL></span><br><textarea id=data rows=6></textarea><br>
+<button id=run data-t=run></button></p>
+<pre id=out></pre>
+<p data-t=plotNote></p>
+<canvas id=sc width=620 height=360></canvas>
+
+<h3 data-t=notesH></h3>
+<div data-t=notes></div>
+
+<script>
+const $ = id => document.getElementById(id)
+
+let lang = 'en'
+try { lang = localStorage.getItem('lang') || 'en' } catch (e) {}
+const tr = () => LOC[lang].hw8
+
+function texts() {
+  document.documentElement.lang = lang
+  document.title = tr().title
+  $('lang').value = lang
+  document.querySelectorAll('[data-t]').forEach(e => e.innerHTML = tr()[e.dataset.t])
+}
+
+// outputs and charts are kept as functions of the text, so they can be redrawn in the other language
+const out = {}, charts = {}
+const show = id => $(id).textContent = (out[id] || []).map(f => typeof f == 'function' ? f(tr()) : f).join('\n')
+const put = (id, lines) => { out[id] = lines; show(id) }
+const keep = (id, f) => { charts[id] = f; f(tr()) }
+
+function rng(a) {
+  return () => {
+    a = a + 0x6D2B79F5 | 0
+    let t = Math.imul(a ^ a >>> 15, 1 | a)
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
+    return ((t ^ t >>> 14) >>> 0) / 4294967296
+  }
+}
+
+// simulated dataset: x = hours a system is exposed, y = intrusion attempts = 10 + 0.8 x + normal noise with sd 12
+function generate() {
+  const n = Math.round(+$('n').value)
+  if (!(n >= 3 && n <= 10000)) return put('out', [t => t.errN])
+  const r = rng(Math.round(+$('seed').value) || 1), lines = []
+  for (let i = 0; i < n; i++) {
+    const x = 100 * r(), z = Math.sqrt(-2 * Math.log(r() || 1e-12)) * Math.cos(2 * Math.PI * r())
+    lines.push(x.toFixed(1) + ', ' + (10 + .8 * x + 12 * z).toFixed(1))
+  }
+  $('data').value = lines.join('\n')
+  run()
+}
+
+const fx = v => (Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-3 && v != 0)) ? v.toExponential(3) : v.toFixed(4)
+
+function run() {
+  const xs = [], ys = []
+  let bad = 0
+  for (const line of $('data').value.split('\n')) {
+    if (!line.trim()) continue
+    const p = line.trim().split(/[\s,;]+/).map(Number)
+    if (p.length != 2 || !p.every(Number.isFinite)) { bad++; continue }
+    xs.push(p[0]); ys.push(p[1])
+  }
+  const n = xs.length
+  if (n < 3) return put('out', [t => t.errData])
+  const mx = xs.reduce((s, v) => s + v, 0) / n, my = ys.reduce((s, v) => s + v, 0) / n
+  let sxx = 0, syy = 0, sxy = 0
+  for (let i = 0; i < n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy }
+  if (!(sxx > 0 && syy > 0)) return put('out', [t => t.errVar])
+  // y on x: y = a + b x;  x on y: x = c + d y
+  const b = sxy / sxx, a = my - b * mx, d = sxy / syy, c = mx - d * my
+  const r = sxy / Math.sqrt(sxx * syy), g = Math.sign(b) * Math.sqrt(b * d)
+  put('out', [
+    t => t.head(n, bad),
+    t => t.means(fx(mx), fx(my)),
+    t => t.vars(fx(sxx / n), fx(syy / n), fx(sxy / n)),
+    '',
+    t => t.lineYX(fx(a), fx(b)),
+    t => t.lineXY(fx(c), fx(d)),
+    '',
+    t => t.r(fx(r)),
+    t => t.geo(fx(b), fx(d), fx(b * d), fx(r * r), fx(g)),
+    t => t.diff((g - r).toExponential(1))
+  ])
+
+  keep('sc', t => {
+    const cv = $('sc'), q = cv.getContext('2d'), x0 = 50, y0 = 20, W = cv.width - x0 - 10, H = cv.height - y0 - 30
+    let xl = Math.min(...xs), xh = Math.max(...xs), yl = Math.min(...ys), yh = Math.max(...ys)
+    const px = (xh - xl) * .05 || 1, py = (yh - yl) * .05 || 1
+    xl -= px; xh += px; yl -= py; yh += py
+    const X = v => x0 + (v - xl) / (xh - xl) * W, Y = v => y0 + H - (v - yl) / (yh - yl) * H
+    q.clearRect(0, 0, cv.width, cv.height); q.font = '11px monospace'
+    q.fillStyle = '#000'; q.fillText(t.plotTitle, 3, 12)
+    q.strokeStyle = '#ccc'; q.strokeRect(x0, y0, W, H)
+    q.fillText(+xl.toFixed(1), x0, y0 + H + 14); q.fillText(+xh.toFixed(1), x0 + W - 30, y0 + H + 14)
+    q.fillText(+yh.toFixed(1), 2, y0 + 10); q.fillText(+yl.toFixed(1), 2, y0 + H)
+    q.save(); q.beginPath(); q.rect(x0, y0, W, H); q.clip()
+    xs.forEach((v, i) => q.fillRect(X(v) - 2, Y(ys[i]) - 2, 4, 4))
+    q.lineWidth = 1.5
+    q.strokeStyle = 'red'; q.beginPath(); q.moveTo(X(xl), Y(a + b * xl)); q.lineTo(X(xh), Y(a + b * xh)); q.stroke()
+    // x = c + d y, drawn as a function of y
+    q.strokeStyle = 'blue'; q.beginPath(); q.moveTo(X(c + d * yl), Y(yl)); q.lineTo(X(c + d * yh), Y(yh)); q.stroke()
+    q.restore()
+    q.strokeStyle = '#000'; q.beginPath(); q.arc(X(mx), Y(my), 4, 0, 7); q.stroke()
+    q.fillStyle = 'red'; q.fillText(t.legYX, x0 + 8, y0 + 14)
+    q.fillStyle = 'blue'; q.fillText(t.legXY, x0 + 8, y0 + 28)
+  })
+}
+
+$('lang').onchange = () => {
+  lang = $('lang').value
+  try { localStorage.setItem('lang', lang) } catch (e) {}
+  texts()
+  Object.keys(out).forEach(show)
+  Object.values(charts).forEach(f => f(tr()))
+}
+// the downloaded page loads localisation.js from its own folder
+$('dl').onclick = async () => {
+  const save = (blob, name) => { const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; l.click() }
+  const page = (await (await fetch(location.href)).text()).replace('../localisation.js', 'localisation.js')
+  save(new Blob([page], {type: 'text/html'}), 'hw8.html')
+  save(await (await fetch('../localisation.js')).blob(), 'localisation.js')
+}
+
+for (const id of ['n', 'seed']) $(id).onchange = generate
+$('gen').onclick = generate
+$('run').onclick = run
+texts()
+generate()
+</script>

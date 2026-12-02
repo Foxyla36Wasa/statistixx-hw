@@ -707,6 +707,66 @@ and that outside simple cases like the Beta-binomial the posterior needs numeric
     dPost: 'posterior',
     dLik: 'likelihood',
     dPrior: 'prior'
+  },
+  hw8: {
+    title: 'HW8 - correlation and regression',
+    dl: 'download',
+    h1: 'HW8 - correlation and regression',
+    hLs: '1. the regression problem',
+    deriv: `<p>Given n pairs (x_i, y_i), the regression line of y on x, y = a + b x, is the line that minimises the sum of the squared vertical distances</p>
+<pre>Q(a, b) = sum_i (y_i - a - b x_i)^2</pre>
+<p>Q is a convex quadratic function of a and b, so its minimum is where both partial derivatives are zero (the normal equations):</p>
+<pre>dQ/da = -2 sum_i (y_i - a - b x_i)       = 0   =>   a = ybar - b xbar
+dQ/db = -2 sum_i x_i (y_i - a - b x_i)   = 0</pre>
+<p>Substituting a into the second equation, with S_xx = sum (x_i - xbar)^2, S_yy = sum (y_i - ybar)^2 and S_xy = sum (x_i - xbar)(y_i - ybar):</p>
+<pre>b = S_xy / S_xx = cov(x, y) / var(x),      a = ybar - b xbar</pre>
+<p>Exchanging the roles of x and y gives the regression line of x on y, x = c + d y, which minimises the horizontal distances:</p>
+<pre>d = S_xy / S_yy = cov(x, y) / var(y),      c = xbar - d ybar</pre>
+<p>Both lines pass through the point (xbar, ybar). The correlation coefficient is r = S_xy / sqrt(S_xx S_yy), so</p>
+<pre>b d = S_xy^2 / (S_xx S_yy) = r^2,      r = sign(S_xy) sqrt(b d)</pre>
+<p>b and d have the same sign as S_xy, so r is the geometric mean of the two regression coefficients, with their common sign.</p>`,
+    hData: '2. the dataset and the two regression lines',
+    intro: 'The dataset is a list of pairs (x, y), one per line. By default it is a simulated sample of n systems: x is the number of hours a system was exposed to the internet and y the number of intrusion attempts recorded, generated as y = 10 + 0.8 x + normal noise with standard deviation 12. Any other dataset can be pasted in the box below.',
+    gen: 'generate',
+    dataL: 'pairs (x, y), one per line, separated by a comma, semicolon, tab or space',
+    run: 'compute',
+    plotNote: 'black: the data, red: regression line of y on x, blue: regression line of x on y, circle: the point (xbar, ybar) where the two lines cross',
+    notesH: 'notes',
+    notes: `<p>Correlation. The correlation coefficient r = cov(x, y) / (s_x s_y) measures the strength and direction of the linear relation between two variables.
+It has no unit, it lies between -1 and 1, its sign says whether y tends to increase or decrease when x increases, and |r| = 1 only when all the points lie on a straight line.
+It does not change if x or y are shifted or multiplied by a positive constant. r = 0 means that there is no linear relation, not that there is no relation at all,
+and a strong correlation does not imply that one variable causes the other. For the default data r = 0.8783, a strong positive correlation.</p>
+<p>Relationship with regression. The two slopes can be written with r: b = r s_y / s_x and d = r s_x / s_y. In standard units (each variable minus its mean, divided by its
+standard deviation) both regression lines have slope r, so r is the slope of the regression line once the scale of the variables is removed.
+r^2 = b d is the fraction of the variance of y explained by the regression line (0.7714 for the default data, so 77% of the variance), and 1 - r^2 is the fraction left in the residuals.
+The two lines coincide only when |r| = 1; as |r| decreases they move apart, and when r = 0 they become the horizontal line y = ybar and the vertical line x = xbar.
+Since |r| &lt; 1, the predicted value of y in standard units is closer to the mean than x is (regression to the mean).</p>
+<p>The regression problem. Section 1 derives a and b by minimising the sum of the squared vertical distances, which gives b = S_xy / S_xx and a = ybar - b xbar.
+For the default data a = 12.4071 and b = 0.7934, close to the values 10 and 0.8 used to generate the data; the difference is due to the noise.
+The line of x on y has c = -1.4488 and d = 0.9722, and d is not 1/b (which would be 1.2604): the two regression lines are different lines.</p>
+<p>Both regression lines and r as a geometric mean. For the default data b d = 0.7934 * 0.9722 = 0.7714 = r^2, and sign(b) sqrt(b d) = 0.8783 = r,
+with a difference of 1.1e-16, which is only rounding error. Section 1 shows that this is an algebraic identity, b d = S_xy^2 / (S_xx S_yy) = r^2,
+so it holds for any dataset with non-constant x and y, as can be checked by pasting other data in the box.</p>
+<p>Independence implies uncorrelation. Let X and Y be independent with finite variances. For discrete variables
+E[XY] = sum_x sum_y x y P(X = x, Y = y) = sum_x sum_y x y P(X = x) P(Y = y) = (sum_x x P(X = x)) (sum_y y P(Y = y)) = E[X] E[Y],
+where the second equality is the definition of independence; for continuous variables the same steps hold with integrals and the product of the densities.
+Hence Cov(X, Y) = E[XY] - E[X] E[Y] = 0, and the correlation coefficient rho = Cov(X, Y) / (sigma_X sigma_Y) is 0: independent variables are uncorrelated.
+The converse is false: if X takes the values -1, 0 and 1 with probability 1/3 each and Y = X^2, then E[XY] = E[X^3] = 0 = E[X] E[Y], so Cov(X, Y) = 0,
+although Y is completely determined by X. Correlation only detects linear dependence.</p>`,
+    errN: 'n must be between 3 and 10000',
+    errData: 'the data must contain at least 3 valid pairs of numbers',
+    errVar: 'x and y must not be constant',
+    head: (n, bad) => `${n} pairs` + (bad ? `, lines skipped: ${bad}` : ''),
+    means: (mx, my) => `xbar = ${mx},  ybar = ${my}`,
+    vars: (vx, vy, c) => `var(x) = ${vx},  var(y) = ${vy},  cov(x, y) = ${c}   (dividing by n)`,
+    lineYX: (a, b) => `y on x:   y = a + b x,   a = ${a},  b = ${b}`,
+    lineXY: (c, d) => `x on y:   x = c + d y,   c = ${c},  d = ${d}`,
+    r: r => `r = cov(x, y) / (s_x s_y) = ${r}`,
+    geo: (b, d, bd, r2, g) => `b d = ${b} * ${d} = ${bd},  r^2 = ${r2},  sign(b) sqrt(b d) = ${g}`,
+    diff: v => `sign(b) sqrt(b d) - r = ${v}   (rounding error only)`,
+    plotTitle: 'data and the two regression lines',
+    legYX: 'y on x',
+    legXY: 'x on y'
   }
 },
 it: {
@@ -1416,6 +1476,66 @@ e che al di fuori di casi semplici come il Beta-binomiale la posterior richiede 
     dPost: 'posterior',
     dLik: 'verosimiglianza',
     dPrior: 'prior'
+  },
+  hw8: {
+    title: 'HW8 - correlazione e regressione',
+    dl: 'scarica',
+    h1: 'HW8 - correlazione e regressione',
+    hLs: '1. il problema della regressione',
+    deriv: `<p>Date n coppie (x_i, y_i), la retta di regressione di y su x, y = a + b x, è la retta che minimizza la somma dei quadrati delle distanze verticali</p>
+<pre>Q(a, b) = somma_i (y_i - a - b x_i)^2</pre>
+<p>Q è una funzione quadratica convessa di a e b, quindi il minimo si trova dove entrambe le derivate parziali sono nulle (le equazioni normali):</p>
+<pre>dQ/da = -2 somma_i (y_i - a - b x_i)       = 0   =>   a = ymedio - b xmedio
+dQ/db = -2 somma_i x_i (y_i - a - b x_i)   = 0</pre>
+<p>Sostituendo a nella seconda equazione, con S_xx = somma (x_i - xmedio)^2, S_yy = somma (y_i - ymedio)^2 e S_xy = somma (x_i - xmedio)(y_i - ymedio):</p>
+<pre>b = S_xy / S_xx = cov(x, y) / var(x),      a = ymedio - b xmedio</pre>
+<p>Scambiando i ruoli di x e y si ottiene la retta di regressione di x su y, x = c + d y, che minimizza le distanze orizzontali:</p>
+<pre>d = S_xy / S_yy = cov(x, y) / var(y),      c = xmedio - d ymedio</pre>
+<p>Entrambe le rette passano per il punto (xmedio, ymedio). Il coefficiente di correlazione è r = S_xy / sqrt(S_xx S_yy), quindi</p>
+<pre>b d = S_xy^2 / (S_xx S_yy) = r^2,      r = segno(S_xy) sqrt(b d)</pre>
+<p>b e d hanno lo stesso segno di S_xy, quindi r è la media geometrica dei due coefficienti di regressione, con il loro segno comune.</p>`,
+    hData: '2. il dataset e le due rette di regressione',
+    intro: "Il dataset è una lista di coppie (x, y), una per riga. Di default è un campione simulato di n sistemi: x è il numero di ore in cui un sistema è rimasto esposto a internet e y il numero di tentativi di intrusione registrati, generato come y = 10 + 0.8 x + rumore normale con deviazione standard 12. Nel riquadro qui sotto si può incollare qualsiasi altro dataset.",
+    gen: 'genera',
+    dataL: 'coppie (x, y), una per riga, separate da virgola, punto e virgola, tab o spazio',
+    run: 'calcola',
+    plotNote: 'nero: i dati, rosso: retta di regressione di y su x, blu: retta di regressione di x su y, cerchio: il punto (xmedio, ymedio) in cui le due rette si incrociano',
+    notesH: 'note',
+    notes: `<p>Correlazione. Il coefficiente di correlazione r = cov(x, y) / (s_x s_y) misura la forza e la direzione della relazione lineare tra due variabili.
+Non ha unità di misura, è compreso tra -1 e 1, il suo segno dice se y tende a crescere o a diminuire quando x cresce, e |r| = 1 solo quando tutti i punti stanno su una retta.
+Non cambia se x o y vengono traslate o moltiplicate per una costante positiva. r = 0 significa che non c'è una relazione lineare, non che non ci sia alcuna relazione,
+e una correlazione forte non implica che una variabile sia causa dell'altra. Per i dati di default r = 0.8783, una correlazione positiva forte.</p>
+<p>Relazione con la regressione. Le due pendenze si possono scrivere con r: b = r s_y / s_x e d = r s_x / s_y. In unità standard (ogni variabile meno la sua media, divisa per la sua
+deviazione standard) entrambe le rette di regressione hanno pendenza r, quindi r è la pendenza della retta di regressione una volta eliminata la scala delle variabili.
+r^2 = b d è la frazione della varianza di y spiegata dalla retta di regressione (0.7714 per i dati di default, cioè il 77% della varianza), e 1 - r^2 è la frazione che resta nei residui.
+Le due rette coincidono solo quando |r| = 1; al diminuire di |r| si allontanano, e quando r = 0 diventano la retta orizzontale y = ymedio e la retta verticale x = xmedio.
+Poiché |r| &lt; 1, il valore previsto di y in unità standard è più vicino alla media di quanto lo sia x (regressione verso la media).</p>
+<p>Il problema della regressione. La sezione 1 ricava a e b minimizzando la somma dei quadrati delle distanze verticali, da cui b = S_xy / S_xx e a = ymedio - b xmedio.
+Per i dati di default a = 12.4071 e b = 0.7934, vicini ai valori 10 e 0.8 usati per generare i dati; la differenza è dovuta al rumore.
+La retta di x su y ha c = -1.4488 e d = 0.9722, e d non è 1/b (che sarebbe 1.2604): le due rette di regressione sono rette diverse.</p>
+<p>Le due rette di regressione e r come media geometrica. Per i dati di default b d = 0.7934 * 0.9722 = 0.7714 = r^2, e segno(b) sqrt(b d) = 0.8783 = r,
+con una differenza di 1.1e-16, che è solo errore di arrotondamento. La sezione 1 mostra che si tratta di un'identità algebrica, b d = S_xy^2 / (S_xx S_yy) = r^2,
+quindi vale per qualsiasi dataset con x e y non costanti, come si può verificare incollando altri dati nel riquadro.</p>
+<p>L'indipendenza implica l'incorrelazione. Siano X e Y indipendenti con varianze finite. Per variabili discrete
+E[XY] = somma_x somma_y x y P(X = x, Y = y) = somma_x somma_y x y P(X = x) P(Y = y) = (somma_x x P(X = x)) (somma_y y P(Y = y)) = E[X] E[Y],
+dove la seconda uguaglianza è la definizione di indipendenza; per variabili continue gli stessi passaggi valgono con gli integrali e il prodotto delle densità.
+Quindi Cov(X, Y) = E[XY] - E[X] E[Y] = 0, e il coefficiente di correlazione rho = Cov(X, Y) / (sigma_X sigma_Y) è 0: variabili indipendenti sono incorrelate.
+Il viceversa è falso: se X assume i valori -1, 0 e 1 con probabilità 1/3 ciascuno e Y = X^2, allora E[XY] = E[X^3] = 0 = E[X] E[Y], quindi Cov(X, Y) = 0,
+anche se Y è completamente determinata da X. La correlazione rileva solo la dipendenza lineare.</p>`,
+    errN: 'n deve essere tra 3 e 10000',
+    errData: 'i dati devono contenere almeno 3 coppie di numeri valide',
+    errVar: 'x e y non devono essere costanti',
+    head: (n, bad) => `${n} coppie` + (bad ? `, righe scartate: ${bad}` : ''),
+    means: (mx, my) => `xmedio = ${mx},  ymedio = ${my}`,
+    vars: (vx, vy, c) => `var(x) = ${vx},  var(y) = ${vy},  cov(x, y) = ${c}   (dividendo per n)`,
+    lineYX: (a, b) => `y su x:   y = a + b x,   a = ${a},  b = ${b}`,
+    lineXY: (c, d) => `x su y:   x = c + d y,   c = ${c},  d = ${d}`,
+    r: r => `r = cov(x, y) / (s_x s_y) = ${r}`,
+    geo: (b, d, bd, r2, g) => `b d = ${b} * ${d} = ${bd},  r^2 = ${r2},  segno(b) sqrt(b d) = ${g}`,
+    diff: v => `segno(b) sqrt(b d) - r = ${v}   (solo errore di arrotondamento)`,
+    plotTitle: 'dati e le due rette di regressione',
+    legYX: 'y su x',
+    legXY: 'x su y'
   }
 }
 }
