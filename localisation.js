@@ -767,6 +767,117 @@ although Y is completely determined by X. Correlation only detects linear depend
     plotTitle: 'data and the two regression lines',
     legYX: 'y on x',
     legXY: 'x on y'
+  },
+  hw9: {
+    title: 'HW9 - Poisson process, Cauchy-Schwarz, parabola',
+    dl: 'download',
+    h1: 'HW9 - Poisson process, Cauchy-Schwarz inequality and regression with a parabola',
+    hEx1: 'Ex. 1 - the Poisson process',
+    intro1: 'Arrivals (for example attack attempts on a server) are simulated from the definition of a Poisson process with rate lambda: time is cut into small intervals of length dt = 0.001/lambda, and in each interval there is one arrival with probability p = lambda dt = 0.001, independently of all the other intervals. The exponential and gamma distributions are not used to generate the data, so the comparison below is a real test. Each of the m simulated paths runs until its k-th arrival, which gives m k interarrival times T_i and m arrival times S_k of the k-th event.',
+    run: 'run',
+    hInter: '1. interarrival times',
+    interNote: 'black: histogram of the m k interarrival times T_i, red: the exponential density lambda e^(-lambda t)',
+    hArr: '2. arrival times',
+    arrNote: 'black: histogram of the m arrival times S_k of the k-th event, red: the gamma (Erlang) density lambda^k t^(k-1) e^(-lambda t) / (k-1)!',
+    hProof1: '3. proofs of the theoretical results',
+    proof1: `<p>Definition. A Poisson process with rate lambda counts the arrivals N(t) in [0, t] so that N(0) = 0, the numbers of arrivals in disjoint intervals are independent,
+and in a short interval of length h there is one arrival with probability lambda h + o(h) and more than one with probability o(h). The simulation above is this construction with h = dt.</p>
+<p>N(t) is Poisson(lambda t). Cut [0, t] into n intervals of length t/n. By independence the number of arrivals is binomial with n trials and p = lambda t / n, and as n grows:</p>
+<pre>P(N(t) = j) = C(n, j) p^j (1-p)^(n-j)
+            = [n (n-1) ... (n-j+1) / n^j] * (lambda t)^j / j! * (1 - lambda t / n)^(n-j)   ->   e^(-lambda t) (lambda t)^j / j!</pre>
+<p>because the first factor tends to 1 and (1 - lambda t / n)^n tends to e^(-lambda t).</p>
+<p>The interarrival times are exponential. The first arrival T_1 comes after t exactly when there are no arrivals in [0, t]:</p>
+<pre>P(T_1 > t) = P(N(t) = 0) = e^(-lambda t)
+F(t) = 1 - e^(-lambda t),   f(t) = lambda e^(-lambda t),   E[T_1] = 1/lambda,   Var(T_1) = 1/lambda^2</pre>
+<p>(the mean and the variance follow by integrating by parts). After any arrival the increments of the process are independent of the past and have the same distribution as from time 0,
+so the process starts again: T_2, T_3, ... have the same exponential distribution and are independent of each other and of T_1.</p>
+<p>The arrival time of the k-th event is gamma(k, lambda). S_k = T_1 + ... + T_k is at most t exactly when there are at least k arrivals in [0, t]:</p>
+<pre>P(S_k <= t) = P(N(t) >= k) = 1 - sum_(j=0..k-1) e^(-lambda t) (lambda t)^j / j!</pre>
+<p>Differentiating, the terms cancel in pairs and only the last one remains:</p>
+<pre>f(t) = sum_(j=0..k-1) lambda e^(-lambda t) (lambda t)^j / j!  -  sum_(j=1..k-1) lambda e^(-lambda t) (lambda t)^(j-1) / (j-1)!
+     = lambda^k t^(k-1) e^(-lambda t) / (k-1)!</pre>
+<p>This is the gamma (Erlang) density, with E[S_k] = k/lambda and Var(S_k) = k/lambda^2, the sums of the means and of the variances of k independent exponential times.</p>`,
+    hEx1b: 'Ex. 1.B - Cauchy-Schwarz and Hölder inequalities',
+    proofCS: `<p>Cauchy-Schwarz. For x, y in R^n, |x . y| <= ||x|| ||y||. If y = 0 both sides are 0. Otherwise, for every real t:</p>
+<pre>0 <= ||x - t y||^2 = ||x||^2 - 2 t (x . y) + t^2 ||y||^2</pre>
+<p>A quadratic in t that is never negative has at most one real root, so its discriminant is not positive:</p>
+<pre>4 (x . y)^2 - 4 ||x||^2 ||y||^2 <= 0     =>     |x . y| <= ||x|| ||y||</pre>
+<p>Equality holds only when ||x - t y|| = 0 for some t, that is when x and y are proportional.</p>
+<p>Use for r. With the deviations x_i - xbar and y_i - ybar as the two vectors, x . y = S_xy, ||x|| = sqrt(S_xx) and ||y|| = sqrt(S_yy), so the inequality gives
+|S_xy| <= sqrt(S_xx S_yy), that is |r| <= 1, with |r| = 1 only when the deviations are proportional, i.e. when all the points lie on a line.
+Dividing S_xy by sqrt(S_xx S_yy) is therefore the normalisation that puts r in [-1, 1]; the last line of the Ex. 2 output checks it on the data.</p>
+<p>Hölder (optional). For p, q > 1 with 1/p + 1/q = 1: sum |x_i y_i| <= (sum |x_i|^p)^(1/p) (sum |y_i|^q)^(1/q). The proof uses Young's inequality:
+for a, b > 0, ab <= a^p/p + b^q/q (trivial if a or b is 0), which follows from the concavity of the logarithm:</p>
+<pre>log(a^p/p + b^q/q) >= (1/p) log(a^p) + (1/q) log(b^q) = log(ab)</pre>
+<p>If one of the vectors is zero there is nothing to prove; otherwise divide x by ||x||_p and y by ||y||_q, so that both have norm 1. Applying Young to every pair and summing:</p>
+<pre>sum |x_i| |y_i| <= (1/p) sum |x_i|^p + (1/q) sum |y_i|^q = 1/p + 1/q = 1</pre>
+<p>and multiplying back by ||x||_p ||y||_q gives Hölder's inequality. With p = q = 2 it becomes the Cauchy-Schwarz inequality, since |x . y| <= sum |x_i y_i|.</p>`,
+    hEx2: 'Ex. 2 - regression with a parabola',
+    hLs2: '1. the least squares parabola and R^2',
+    deriv2: `<p>The parabola y = a + b x + c x^2 minimises Q(a, b, c) = sum_i (y_i - a - b x_i - c x_i^2)^2. Setting the three partial derivatives to zero gives the normal equations:</p>
+<pre>a n           + b sum x_i     + c sum x_i^2   = sum y_i
+a sum x_i     + b sum x_i^2   + c sum x_i^3   = sum x_i y_i
+a sum x_i^2   + b sum x_i^3   + c sum x_i^4   = sum x_i^2 y_i</pre>
+<p>a linear system with a unique solution when x takes at least three different values. The page solves it with x - xbar in place of x, which gives the same parabola with smaller rounding errors,
+and then writes the result in terms of x. The coefficient of determination compares the residual sum of squares with the total one:</p>
+<pre>R^2 = 1 - SS_res / SS_tot,     SS_res = sum (y_i - yhat_i)^2,     SS_tot = sum (y_i - ybar)^2 = S_yy</pre>
+<p>Because the model contains the constant a, the residuals have mean 0 and are orthogonal to the fitted values, so SS_tot = SS_reg + SS_res: R^2 is the fraction of S_yy explained by the parabola,
+and also the squared correlation between y and the fitted values yhat. For a straight line R^2 = r^2. For the parabola, let z = x^2 and let z* be the residuals of the regression of z on x
+(the part of x^2 that is not explained by x). The x^2 term explains an extra sum of squares c^2 sum (z*_i)^2, so</p>
+<pre>R^2(parabola) = r^2 + c^2 sum (z*_i)^2 / S_yy</pre>`,
+    hData2: '2. the dataset, the parabola and R^2',
+    intro2: 'The dataset is a list of pairs (x, y), one per line. By default it is a simulated sample of n days after the disclosure of a vulnerability: x is the day (between 0 and 12) and y the number of exploitation attempts, generated as y = 2 + 6 x + c x^2 + normal noise with standard deviation 3, with curvature c = -0.5 (the attempts rise and then fall). With c = 0 the data come from a straight line. Any other dataset can be pasted in the box below.',
+    curvL: 'curvature c',
+    gen: 'generate',
+    dataL: 'pairs (x, y), one per line, separated by a comma, semicolon, tab or space',
+    fitNote: 'black: the data, red: least squares parabola, blue: least squares line',
+    notesH: 'notes',
+    notes: `<p>Ex. 1, comparison with the theory. With lambda = 2, k = 3 and m = 2000 paths, the 6000 interarrival times have mean 0.5014 against 1/lambda = 0.5 and variance 0.2525 against 1/lambda^2 = 0.25,
+and the 2000 arrival times S_3 have mean 1.5042 against k/lambda = 1.5 and variance 0.7417 against k/lambda^2 = 0.75, all within the Monte Carlo error.
+The largest distances between the empirical and the theoretical distribution functions are 0.0090 for the interarrival times and 0.0128 for S_3, below the 95% limits 0.0176 and 0.0304
+of the Kolmogorov-Smirnov test, so the data are compatible with the exponential and gamma distributions; the histograms in sections 1 and 2 follow the densities.
+With a finite dt the interarrival times are multiples of dt (geometric), and their variance is (1 - p)/lambda^2 = 0.24975 instead of 0.25, a difference of 0.1%, well below the Monte Carlo error;
+as dt goes to 0 they become exactly exponential, as proved in section 3.</p>
+<p>Ex. 1.B, normalisation of r. For the default data of Ex. 2, |S_xy| = 89.49 and sqrt(S_xx S_yy) = 1216.82, so |r| = 0.0735; the Cauchy-Schwarz inequality guarantees |r| <= 1 for every dataset,
+and |r| = 1 only for points on a line.</p>
+<p>Ex. 2, the parabola. For the default data the least squares parabola is y = 2.7524 + 5.9411 x - 0.4956 x^2, close to the curve 2 + 6 x - 0.5 x^2 used to generate the data,
+and R^2 = 0.7165: the parabola explains 72% of the variance of y. The straight line has slope -0.1294 and r = -0.0735, so r^2 = 0.0054.</p>
+<p>Ex. 2, R^2 compared with the linear case. For a line R^2 = r^2: it measures the linear association between x and y, it is symmetric (the regression of x on y gives the same value),
+and it is the square of a correlation between the two variables. For the parabola R^2 is no longer the square of a correlation between x and y; it is the squared correlation between y and the fitted values,
+and it is not symmetric. It can never be smaller than r^2, because a line is a parabola with c = 0 and least squares over a larger family can only reduce SS_res; for the same reason it never decreases
+when more terms are added, even useless ones, which is why the adjusted R^2 = 1 - (1 - R^2)(n - 1)/(n - 3) is used to compare models with different numbers of parameters.
+The default data show the most important difference: r is almost 0, which for a line means that x explains nothing, while the parabola explains 72% of the variance.
+A small r does not mean a weak relation, only a weak linear one.</p>
+<p>Ex. 2, when R^2 equals r^2. The identity of section 1, R^2 = r^2 + c^2 sum (z*_i)^2 / S_yy, is checked on the data (R^2 - r^2 = 0.7111 = c^2 sum (z*)^2 / S_yy).
+When x takes at least three different values sum (z*_i)^2 > 0, so R^2 = r^2 exactly when the fitted coefficient c is 0, that is when the residuals of the line are uncorrelated with x^2
+and the best parabola is the line itself. With real data c is never exactly 0: with curvature c = 0 in the generator the fitted c is 0.0043 and R^2 and r^2 are both 0.9762,
+with a difference of only 4.6e-6. When the true relation is linear the difference goes to 0 as n grows, because the fitted c goes to 0.</p>`,
+    errEx1: 'lambda must be in (0, 1000], k between 1 and 20, m at least 10, and m k at most 20000',
+    head1: (lam, k, m, dt) => `lambda = ${lam},  k = ${k},  m = ${m} paths,  dt = ${dt},  p = lambda dt = 0.001`,
+    mcNote: 'the +- is the Monte Carlo error expected from the finite number of samples',
+    measured: 'measured',
+    theory: 'theory',
+    miL: 'mean of the interarrival times',
+    viL: 'variance of the interarrival times',
+    maL: 'mean of S_k',
+    vaL: 'variance of S_k',
+    ksI: (d, n, c) => `interarrival times: largest distance from the exponential cdf = ${d}  (n = ${n}, 95% limit 1.36/sqrt(n) = ${c})`,
+    ksA: (k, d, n, c) => `arrival times S_${k}: largest distance from the gamma cdf = ${d}  (n = ${n}, 95% limit 1.36/sqrt(n) = ${c})`,
+    hiTitle: n => `interarrival times, ${n} values`,
+    haTitle: (k, n) => `arrival times S_${k}, ${n} values`,
+    errN: 'n must be between 4 and 10000 and the curvature a number',
+    errData: 'the data must contain at least 4 valid pairs of numbers',
+    errSing: 'x must take at least 3 different values and y must not be constant',
+    head2: (n, bad) => `${n} pairs` + (bad ? `, lines skipped: ${bad}` : ''),
+    par: (a, b, c) => `parabola:  y = a + b x + c x^2,   a = ${a},  b = ${b},  c = ${c}`,
+    lin: (a, b) => `line:      y = a + b x,           a = ${a},  b = ${b}`,
+    r2: (R2, ryf) => `R^2 of the parabola = 1 - SS_res/SS_tot = ${R2}   (squared correlation of y and yhat = ${ryf})`,
+    rr: (r, r2) => `Pearson r between x and y = ${r},   r^2 = ${r2}   (= R^2 of the line)`,
+    gain: (d, g) => `R^2 - r^2 = ${d},   c^2 sum (z*)^2 / S_yy = ${g}`,
+    cs: (s, p, a) => `Cauchy-Schwarz: |S_xy| = ${s} <= sqrt(S_xx S_yy) = ${p},  so |r| = ${a} <= 1`,
+    fitTitle: 'data, least squares parabola and line',
+    legPar: 'parabola',
+    legLin: 'line'
   }
 },
 it: {
@@ -1536,6 +1647,117 @@ anche se Y è completamente determinata da X. La correlazione rileva solo la dip
     plotTitle: 'dati e le due rette di regressione',
     legYX: 'y su x',
     legXY: 'x su y'
+  },
+  hw9: {
+    title: 'HW9 - processo di Poisson, Cauchy-Schwarz, parabola',
+    dl: 'scarica',
+    h1: 'HW9 - processo di Poisson, disuguaglianza di Cauchy-Schwarz e regressione con una parabola',
+    hEx1: 'Ex. 1 - il processo di Poisson',
+    intro1: "Gli arrivi (per esempio tentativi di attacco a un server) sono simulati dalla definizione di processo di Poisson con intensità lambda: il tempo è diviso in piccoli intervalli di lunghezza dt = 0.001/lambda, e in ogni intervallo c'è un arrivo con probabilità p = lambda dt = 0.001, indipendentemente da tutti gli altri intervalli. Le distribuzioni esponenziale e gamma non vengono usate per generare i dati, quindi il confronto qui sotto è una vera verifica. Ognuna delle m traiettorie simulate prosegue fino al k-esimo arrivo, il che dà m k tempi di interarrivo T_i e m tempi di arrivo S_k del k-esimo evento.",
+    run: 'esegui',
+    hInter: '1. tempi di interarrivo',
+    interNote: 'nero: istogramma degli m k tempi di interarrivo T_i, rosso: la densità esponenziale lambda e^(-lambda t)',
+    hArr: '2. tempi di arrivo',
+    arrNote: 'nero: istogramma degli m tempi di arrivo S_k del k-esimo evento, rosso: la densità gamma (Erlang) lambda^k t^(k-1) e^(-lambda t) / (k-1)!',
+    hProof1: '3. dimostrazioni dei risultati teorici',
+    proof1: `<p>Definizione. Un processo di Poisson con intensità lambda conta gli arrivi N(t) in [0, t] in modo che N(0) = 0, i numeri di arrivi in intervalli disgiunti siano indipendenti,
+e in un intervallo breve di lunghezza h ci sia un arrivo con probabilità lambda h + o(h) e più di uno con probabilità o(h). La simulazione qui sopra è questa costruzione con h = dt.</p>
+<p>N(t) è Poisson(lambda t). Si divide [0, t] in n intervalli di lunghezza t/n. Per l'indipendenza il numero di arrivi è binomiale con n prove e p = lambda t / n, e al crescere di n:</p>
+<pre>P(N(t) = j) = C(n, j) p^j (1-p)^(n-j)
+            = [n (n-1) ... (n-j+1) / n^j] * (lambda t)^j / j! * (1 - lambda t / n)^(n-j)   ->   e^(-lambda t) (lambda t)^j / j!</pre>
+<p>perché il primo fattore tende a 1 e (1 - lambda t / n)^n tende a e^(-lambda t).</p>
+<p>I tempi di interarrivo sono esponenziali. Il primo arrivo T_1 avviene dopo t esattamente quando non ci sono arrivi in [0, t]:</p>
+<pre>P(T_1 > t) = P(N(t) = 0) = e^(-lambda t)
+F(t) = 1 - e^(-lambda t),   f(t) = lambda e^(-lambda t),   E[T_1] = 1/lambda,   Var(T_1) = 1/lambda^2</pre>
+<p>(media e varianza si ottengono integrando per parti). Dopo ogni arrivo gli incrementi del processo sono indipendenti dal passato e hanno la stessa distribuzione che dal tempo 0,
+quindi il processo riparte: T_2, T_3, ... hanno la stessa distribuzione esponenziale e sono indipendenti tra loro e da T_1.</p>
+<p>Il tempo di arrivo del k-esimo evento è gamma(k, lambda). S_k = T_1 + ... + T_k è al più t esattamente quando ci sono almeno k arrivi in [0, t]:</p>
+<pre>P(S_k <= t) = P(N(t) >= k) = 1 - somma_(j=0..k-1) e^(-lambda t) (lambda t)^j / j!</pre>
+<p>Derivando, i termini si annullano a coppie e resta solo l'ultimo:</p>
+<pre>f(t) = somma_(j=0..k-1) lambda e^(-lambda t) (lambda t)^j / j!  -  somma_(j=1..k-1) lambda e^(-lambda t) (lambda t)^(j-1) / (j-1)!
+     = lambda^k t^(k-1) e^(-lambda t) / (k-1)!</pre>
+<p>È la densità gamma (Erlang), con E[S_k] = k/lambda e Var(S_k) = k/lambda^2, le somme delle medie e delle varianze di k tempi esponenziali indipendenti.</p>`,
+    hEx1b: 'Ex. 1.B - disuguaglianze di Cauchy-Schwarz e di Hölder',
+    proofCS: `<p>Cauchy-Schwarz. Per x, y in R^n, |x . y| <= ||x|| ||y||. Se y = 0 entrambi i membri valgono 0. Altrimenti, per ogni t reale:</p>
+<pre>0 <= ||x - t y||^2 = ||x||^2 - 2 t (x . y) + t^2 ||y||^2</pre>
+<p>Un polinomio di secondo grado in t che non è mai negativo ha al più una radice reale, quindi il suo discriminante non è positivo:</p>
+<pre>4 (x . y)^2 - 4 ||x||^2 ||y||^2 <= 0     =>     |x . y| <= ||x|| ||y||</pre>
+<p>L'uguaglianza vale solo quando ||x - t y|| = 0 per qualche t, cioè quando x e y sono proporzionali.</p>
+<p>Uso per r. Prendendo come vettori gli scarti x_i - xmedio e y_i - ymedio, x . y = S_xy, ||x|| = sqrt(S_xx) e ||y|| = sqrt(S_yy), quindi la disuguaglianza dà
+|S_xy| <= sqrt(S_xx S_yy), cioè |r| <= 1, con |r| = 1 solo quando gli scarti sono proporzionali, cioè quando tutti i punti stanno su una retta.
+Dividere S_xy per sqrt(S_xx S_yy) è quindi la normalizzazione che porta r in [-1, 1]; l'ultima riga dell'output dell'Ex. 2 lo verifica sui dati.</p>
+<p>Hölder (facoltativa). Per p, q > 1 con 1/p + 1/q = 1: somma |x_i y_i| <= (somma |x_i|^p)^(1/p) (somma |y_i|^q)^(1/q). La dimostrazione usa la disuguaglianza di Young:
+per a, b > 0, ab <= a^p/p + b^q/q (banale se a o b vale 0), che segue dalla concavità del logaritmo:</p>
+<pre>log(a^p/p + b^q/q) >= (1/p) log(a^p) + (1/q) log(b^q) = log(ab)</pre>
+<p>Se uno dei vettori è nullo non c'è niente da dimostrare; altrimenti si divide x per ||x||_p e y per ||y||_q, così che entrambi abbiano norma 1. Applicando Young a ogni coppia e sommando:</p>
+<pre>somma |x_i| |y_i| <= (1/p) somma |x_i|^p + (1/q) somma |y_i|^q = 1/p + 1/q = 1</pre>
+<p>e rimoltiplicando per ||x||_p ||y||_q si ottiene la disuguaglianza di Hölder. Con p = q = 2 diventa la disuguaglianza di Cauchy-Schwarz, perché |x . y| <= somma |x_i y_i|.</p>`,
+    hEx2: 'Ex. 2 - regressione con una parabola',
+    hLs2: '1. la parabola dei minimi quadrati e R^2',
+    deriv2: `<p>La parabola y = a + b x + c x^2 minimizza Q(a, b, c) = somma_i (y_i - a - b x_i - c x_i^2)^2. Ponendo a zero le tre derivate parziali si ottengono le equazioni normali:</p>
+<pre>a n             + b somma x_i     + c somma x_i^2   = somma y_i
+a somma x_i     + b somma x_i^2   + c somma x_i^3   = somma x_i y_i
+a somma x_i^2   + b somma x_i^3   + c somma x_i^4   = somma x_i^2 y_i</pre>
+<p>un sistema lineare con soluzione unica quando x assume almeno tre valori diversi. La pagina lo risolve con x - xmedio al posto di x, che dà la stessa parabola con errori di arrotondamento più piccoli,
+e poi scrive il risultato in funzione di x. Il coefficiente di determinazione confronta la somma dei quadrati dei residui con quella totale:</p>
+<pre>R^2 = 1 - SS_res / SS_tot,     SS_res = somma (y_i - yhat_i)^2,     SS_tot = somma (y_i - ymedio)^2 = S_yy</pre>
+<p>Poiché il modello contiene la costante a, i residui hanno media 0 e sono ortogonali ai valori stimati, quindi SS_tot = SS_reg + SS_res: R^2 è la frazione di S_yy spiegata dalla parabola,
+e anche il quadrato della correlazione tra y e i valori stimati yhat. Per una retta R^2 = r^2. Per la parabola, sia z = x^2 e siano z* i residui della regressione di z su x
+(la parte di x^2 non spiegata da x). Il termine in x^2 spiega una somma dei quadrati aggiuntiva c^2 somma (z*_i)^2, quindi</p>
+<pre>R^2(parabola) = r^2 + c^2 somma (z*_i)^2 / S_yy</pre>`,
+    hData2: '2. il dataset, la parabola e R^2',
+    intro2: "Il dataset è una lista di coppie (x, y), una per riga. Di default è un campione simulato di n giorni dopo la pubblicazione di una vulnerabilità: x è il giorno (tra 0 e 12) e y il numero di tentativi di sfruttamento, generato come y = 2 + 6 x + c x^2 + rumore normale con deviazione standard 3, con curvatura c = -0.5 (i tentativi crescono e poi calano). Con c = 0 i dati vengono da una retta. Nel riquadro qui sotto si può incollare qualsiasi altro dataset.",
+    curvL: 'curvatura c',
+    gen: 'genera',
+    dataL: 'coppie (x, y), una per riga, separate da virgola, punto e virgola, tab o spazio',
+    fitNote: 'nero: i dati, rosso: parabola dei minimi quadrati, blu: retta dei minimi quadrati',
+    notesH: 'note',
+    notes: `<p>Ex. 1, confronto con la teoria. Con lambda = 2, k = 3 e m = 2000 traiettorie, i 6000 tempi di interarrivo hanno media 0.5014 contro 1/lambda = 0.5 e varianza 0.2525 contro 1/lambda^2 = 0.25,
+e i 2000 tempi di arrivo S_3 hanno media 1.5042 contro k/lambda = 1.5 e varianza 0.7417 contro k/lambda^2 = 0.75, tutti entro l'errore Monte Carlo.
+Le distanze massime tra le funzioni di ripartizione empiriche e teoriche sono 0.0090 per i tempi di interarrivo e 0.0128 per S_3, sotto i limiti al 95% 0.0176 e 0.0304
+del test di Kolmogorov-Smirnov, quindi i dati sono compatibili con le distribuzioni esponenziale e gamma; gli istogrammi delle sezioni 1 e 2 seguono le densità.
+Con un dt finito i tempi di interarrivo sono multipli di dt (geometrici), e la loro varianza è (1 - p)/lambda^2 = 0.24975 invece di 0.25, una differenza dello 0.1%, ben sotto l'errore Monte Carlo;
+quando dt tende a 0 diventano esattamente esponenziali, come dimostrato nella sezione 3.</p>
+<p>Ex. 1.B, normalizzazione di r. Per i dati di default dell'Ex. 2, |S_xy| = 89.49 e sqrt(S_xx S_yy) = 1216.82, quindi |r| = 0.0735; la disuguaglianza di Cauchy-Schwarz garantisce |r| <= 1 per ogni dataset,
+e |r| = 1 solo per punti su una retta.</p>
+<p>Ex. 2, la parabola. Per i dati di default la parabola dei minimi quadrati è y = 2.7524 + 5.9411 x - 0.4956 x^2, vicina alla curva 2 + 6 x - 0.5 x^2 usata per generare i dati,
+e R^2 = 0.7165: la parabola spiega il 72% della varianza di y. La retta ha pendenza -0.1294 e r = -0.0735, quindi r^2 = 0.0054.</p>
+<p>Ex. 2, R^2 rispetto al caso lineare. Per una retta R^2 = r^2: misura l'associazione lineare tra x e y, è simmetrico (la regressione di x su y dà lo stesso valore),
+ed è il quadrato di una correlazione tra le due variabili. Per la parabola R^2 non è più il quadrato di una correlazione tra x e y; è il quadrato della correlazione tra y e i valori stimati,
+e non è simmetrico. Non può mai essere più piccolo di r^2, perché una retta è una parabola con c = 0 e i minimi quadrati su una famiglia più ampia possono solo ridurre SS_res; per lo stesso motivo non diminuisce mai
+quando si aggiungono termini, anche inutili, ed è per questo che per confrontare modelli con un numero diverso di parametri si usa l'R^2 corretto = 1 - (1 - R^2)(n - 1)/(n - 3).
+I dati di default mostrano la differenza più importante: r è quasi 0, che per una retta significa che x non spiega nulla, mentre la parabola spiega il 72% della varianza.
+Un r piccolo non significa una relazione debole, ma solo una relazione lineare debole.</p>
+<p>Ex. 2, quando R^2 è uguale a r^2. L'identità della sezione 1, R^2 = r^2 + c^2 somma (z*_i)^2 / S_yy, è verificata sui dati (R^2 - r^2 = 0.7111 = c^2 somma (z*)^2 / S_yy).
+Quando x assume almeno tre valori diversi somma (z*_i)^2 > 0, quindi R^2 = r^2 esattamente quando il coefficiente stimato c è 0, cioè quando i residui della retta sono incorrelati con x^2
+e la parabola migliore è la retta stessa. Con dati reali c non è mai esattamente 0: con curvatura c = 0 nel generatore il c stimato è 0.0043 e R^2 e r^2 valgono entrambi 0.9762,
+con una differenza di appena 4.6e-6. Quando la relazione vera è lineare la differenza tende a 0 al crescere di n, perché il c stimato tende a 0.</p>`,
+    errEx1: 'lambda deve essere in (0, 1000], k tra 1 e 20, m almeno 10, e m k al massimo 20000',
+    head1: (lam, k, m, dt) => `lambda = ${lam},  k = ${k},  m = ${m} traiettorie,  dt = ${dt},  p = lambda dt = 0.001`,
+    mcNote: "il +- è l'errore Monte Carlo dovuto al numero finito di campioni",
+    measured: 'misurato',
+    theory: 'teoria',
+    miL: 'media dei tempi di interarrivo',
+    viL: 'varianza dei tempi di interarrivo',
+    maL: 'media di S_k',
+    vaL: 'varianza di S_k',
+    ksI: (d, n, c) => `tempi di interarrivo: distanza massima dalla cdf esponenziale = ${d}  (n = ${n}, limite al 95% 1.36/sqrt(n) = ${c})`,
+    ksA: (k, d, n, c) => `tempi di arrivo S_${k}: distanza massima dalla cdf gamma = ${d}  (n = ${n}, limite al 95% 1.36/sqrt(n) = ${c})`,
+    hiTitle: n => `tempi di interarrivo, ${n} valori`,
+    haTitle: (k, n) => `tempi di arrivo S_${k}, ${n} valori`,
+    errN: 'n deve essere tra 4 e 10000 e la curvatura un numero',
+    errData: 'i dati devono contenere almeno 4 coppie di numeri valide',
+    errSing: 'x deve assumere almeno 3 valori diversi e y non deve essere costante',
+    head2: (n, bad) => `${n} coppie` + (bad ? `, righe scartate: ${bad}` : ''),
+    par: (a, b, c) => `parabola:  y = a + b x + c x^2,   a = ${a},  b = ${b},  c = ${c}`,
+    lin: (a, b) => `retta:     y = a + b x,           a = ${a},  b = ${b}`,
+    r2: (R2, ryf) => `R^2 della parabola = 1 - SS_res/SS_tot = ${R2}   (quadrato della correlazione tra y e yhat = ${ryf})`,
+    rr: (r, r2) => `r di Pearson tra x e y = ${r},   r^2 = ${r2}   (= R^2 della retta)`,
+    gain: (d, g) => `R^2 - r^2 = ${d},   c^2 somma (z*)^2 / S_yy = ${g}`,
+    cs: (s, p, a) => `Cauchy-Schwarz: |S_xy| = ${s} <= sqrt(S_xx S_yy) = ${p},  quindi |r| = ${a} <= 1`,
+    fitTitle: 'dati, parabola e retta dei minimi quadrati',
+    legPar: 'parabola',
+    legLin: 'retta'
   }
 }
 }

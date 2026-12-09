@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>HW9</title>
+<style>
+body{font:14px monospace;max-width:960px;margin:1em auto;padding:0 1em}
+input{width:4em}
+textarea{width:100%;font:inherit}
+pre{white-space:pre-wrap}
+canvas{border:1px solid #aaa;max-width:100%;height:auto;margin:2px}
+</style>
+<script src="../localisation.js"></script>
+
+<p><a href="../hw1/">HW1</a> | <a href="../hw2/">HW2</a> | <a href="../hw2-b/">HW2-B</a> | <a href="../hw3/">HW3</a> | <a href="../hw4/">HW4</a> | <a href="../hw5/">HW5</a> | <a href="../hw6/">HW6</a> | <a href="../hw7/">HW7</a> | <a href="../hw8/">HW8</a> | <a href="../hw9/">HW9</a> |
+<select id=lang><option value=en>ENG</option><option value=it>ITA</option></select>
+<button id=dl data-t=dl></button></p>
+
+<h3 data-t=h1></h3>
+
+<h3 data-t=hEx1></h3>
+<p data-t=intro1></p>
+<p>lambda <input id=lam value=2> k <input id=k value=3> m <input id=m value=2000> seed <input id=seed1 value=1> <button id=run1 data-t=run></button></p>
+<pre id=out1></pre>
+
+<h3 data-t=hInter></h3>
+<p data-t=interNote></p>
+<canvas id=hi width=620 height=180></canvas>
+
+<h3 data-t=hArr></h3>
+<p data-t=arrNote></p>
+<canvas id=ha width=620 height=180></canvas>
+
+<h3 data-t=hProof1></h3>
+<div data-t=proof1></div>
+
+<h3 data-t=hEx1b></h3>
+<div data-t=proofCS></div>
+
+<h3 data-t=hEx2></h3>
+<h3 data-t=hLs2></h3>
+<div data-t=deriv2></div>
+
+<h3 data-t=hData2></h3>
+<p><span data-t=intro2></span>
+<br>n <input id=n value=60> <span data-t=curvL></span> <input id=curv value=-0.5> seed <input id=seed2 value=1> <button id=gen data-t=gen></button></p>
+<p><span data-t=dataL></span><br><textarea id=data rows=6></textarea><br>
+<button id=run2 data-t=run></button></p>
+<pre id=out2></pre>
+<p data-t=fitNote></p>
+<canvas id=fit width=620 height=320></canvas>
+
+<h3 data-t=notesH></h3>
+<div data-t=notes></div>
+
+<script>
+const $ = id => document.getElementById(id)
+
+let lang = 'en'
+try { lang = localStorage.getItem('lang') || 'en' } catch (e) {}
+const tr = () => LOC[lang].hw9
+
+function texts() {
+  document.documentElement.lang = lang
+  document.title = tr().title
+  $('lang').value = lang
+  document.querySelectorAll('[data-t]').forEach(e => e.innerHTML = tr()[e.dataset.t])
+}
+
+// outputs and charts are kept as functions of the text, so they can be redrawn in the other language
+const out = {}, charts = {}
+const show = id => $(id).textContent = (out[id] || []).map(f => typeof f == 'function' ? f(tr()) : f).join('\n')
+const put = (id, lines) => { out[id] = lines; show(id) }
+const keep = (id, f) => { charts[id] = f; f(tr()) }
+
+function rng(a) {
+  return () => {
+    a = a + 0x6D2B79F5 | 0
+    let t = Math.imul(a ^ a >>> 15, 1 | a)
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
+    return ((t ^ t >>> 14) >>> 0) / 4294967296
+  }
+}
+
+const sum = v => v.reduce((s, x) => s + x, 0)
+const fx = (v, d = 4) => (Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-3 && v != 0)) ? v.toExponential(3) : v.toFixed(d)
+
+// histogram of v on [0, hi] with the theoretical density f as reference (red)
+function bars(id, title, v, hi, f, nb = 40) {
+  const c = $(id), g = c.getContext('2d'), H = c.height - 30, bw = hi / nb, h = Array(nb).fill(0)
+  for (const x of v) if (x < hi) h[Math.floor(x / bw)]++
+  const fr = h.map(q => q / v.length), ref = h.map((_, i) => f((i + .5) * bw) * bw), top = Math.max(...fr, ...ref) || 1
+  const W = c.width / nb
+  g.clearRect(0, 0, c.width, c.height); g.font = '11px monospace'
+  g.fillStyle = '#000'
+  fr.forEach((y, i) => g.fillRect(i * W, c.height - 14 - y / top * H, Math.max(W - 1, 1), y / top * H))
+  g.fillText(title, 3, 12)
+  g.fillText('0', 2, c.height - 2); g.fillText(+hi.toFixed(2), c.width - 40, c.height - 2)
+  g.strokeStyle = 'red'; g.beginPath(); ref.forEach((y, i) => g.lineTo((i + .5) * W, c.height - 14 - y / top * H)); g.stroke()
+}
+
+// ex. 1: the process is built from its definition, not from exponential draws: in each small interval dt
+// there is one arrival with probability p = lambda dt, independently of the other intervals
+const P = .001
+
+const expCdf = (t, l) => 1 - Math.exp(-l * t)
+function gamCdf(t, k, l) { let s = 0, term = 1; for (let j = 0; j < k; j++) { if (j) term *= l * t / j; s += term } return 1 - Math.exp(-l * t) * s }
+function gamPdf(t, k, l) { let lf = 0; for (let j = 2; j < k; j++) lf += Math.log(j); return t > 0 ? Math.exp(k * Math.log(l) + (k - 1) * Math.log(t) - l * t - lf) : (k == 1 ? l : 0) }
+
+// largest distance between the empirical and the theoretical cdf
+function ks(v, F) {
+  const s = Float64Array.from(v).sort(), n = s.length
+  let d = 0
+  for (let i = 0; i < n; i++) { const f = F(s[i]); d = Math.max(d, Math.abs(f - i / n), Math.abs(f - (i + 1) / n)) }
+  return d
+}
+const mean = v => sum(v) / v.length
+const vr = v => { const a = mean(v); return sum(v.map(x => (x - a) ** 2)) / (v.length - 1) }
+
+function ex1() {
+  const lam = +$('lam').value, k = Math.round(+$('k').value), m = Math.round(+$('m').value)
+  if (!(lam > 0 && lam <= 1000 && k >= 1 && k <= 20 && m >= 10 && m * k <= 20000)) return put('out1', [t => t.errEx1])
+  const dt = P / lam, r = rng(Math.round(+$('seed1').value) || 1), inter = [], arr = []
+  for (let j = 0; j < m; j++) {
+    let steps = 0, last = 0, got = 0
+    while (got < k) {
+      steps++
+      if (r() < P) { const t = steps * dt; inter.push(t - last); last = t; got++ }
+    }
+    arr.push(last)
+  }
+  const ni = inter.length, na = arr.length
+  const ki = ks(inter, t => expCdf(t, lam)), ka = ks(arr, t => gamCdf(t, k, lam))
+  const mi = mean(inter), vi = vr(inter), ma = mean(arr), va = vr(arr)
+  const row = (name, meas, th, err) => t => t[name].padEnd(36) + fx(meas).padStart(10) + fx(th).padStart(12) + ('+- ' + fx(err)).padStart(14)
+  put('out1', [
+    t => t.head1(lam, k, m, fx(dt, 6)),
+    t => t.mcNote,
+    '',
+    t => ''.padEnd(36) + t.measured.padStart(10) + t.theory.padStart(12),
+    row('miL', mi, 1 / lam, 1 / lam / Math.sqrt(ni)),
+    row('viL', vi, 1 / lam ** 2, Math.sqrt(8 / ni) / lam ** 2),
+    row('maL', ma, k / lam, Math.sqrt(k / na) / lam),
+    row('vaL', va, k / lam ** 2, k / lam ** 2 * Math.sqrt((2 + 6 / k) / na)),
+    '',
+    t => t.ksI(fx(ki), ni, fx(1.36 / Math.sqrt(ni))),
+    t => t.ksA(k, fx(ka), na, fx(1.36 / Math.sqrt(na)))
+  ])
+  const hiI = 5 / lam, hiA = (k + 5 * Math.sqrt(k)) / lam
+  keep('hi', t => bars('hi', t.hiTitle(ni), inter, hiI, x => lam * Math.exp(-lam * x)))
+  keep('ha', t => bars('ha', t.haTitle(k, na), arr, hiA, x => gamPdf(x, k, lam)))
+}
+
+// ex. 2: least squares parabola y = a + b x + c x^2, computed with u = x - xbar for numerical stability
+function solve3(A, v) {
+  const M = A.map((row, i) => [...row, v[i]]), big = Math.max(...A.flat().map(Math.abs))
+  for (let i = 0; i < 3; i++) {
+    let p = i
+    for (let j = i + 1; j < 3; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j
+    ;[M[i], M[p]] = [M[p], M[i]]
+    if (Math.abs(M[i][i]) < 1e-10 * big) return null
+    for (let j = i + 1; j < 3; j++) { const f = M[j][i] / M[i][i]; for (let q = i; q < 4; q++) M[j][q] -= f * M[i][q] }
+  }
+  const s = [0, 0, 0]
+  for (let i = 2; i >= 0; i--) { let v = M[i][3]; for (let j = i + 1; j < 3; j++) v -= M[i][j] * s[j]; s[i] = v / M[i][i] }
+  return s
+}
+
+function generate() {
+  const n = Math.round(+$('n').value), cv = +$('curv').value
+  if (!(n >= 4 && n <= 10000 && Number.isFinite(cv))) return put('out2', [t => t.errN])
+  const r = rng(Math.round(+$('seed2').value) || 1), lines = []
+  for (let i = 0; i < n; i++) {
+    const x = 12 * r(), z = Math.sqrt(-2 * Math.log(r() || 1e-12)) * Math.cos(2 * Math.PI * r())
+    lines.push(x.toFixed(2) + ', ' + (2 + 6 * x + cv * x * x + 3 * z).toFixed(2))
+  }
+  $('data').value = lines.join('\n')
+  ex2()
+}
+
+function ex2() {
+  const xs = [], ys = []
+  let bad = 0
+  for (const line of $('data').value.split('\n')) {
+    if (!line.trim()) continue
+    const p = line.trim().split(/[\s,;]+/).map(Number)
+    if (p.length != 2 || !p.every(Number.isFinite)) { bad++; continue }
+    xs.push(p[0]); ys.push(p[1])
+  }
+  const n = xs.length
+  if (n < 4) return put('out2', [t => t.errData])
+  const mx = mean(xs), my = mean(ys), us = xs.map(x => x - mx)
+  const S = e => sum(us.map((u, i) => e(u, ys[i])))
+  const s1 = S(u => u), s2 = S(u => u * u), s3 = S(u => u ** 3), s4 = S(u => u ** 4)
+  const sol = solve3([[n, s1, s2], [s1, s2, s3], [s2, s3, s4]], [S((u, y) => y), S((u, y) => u * y), S((u, y) => u * u * y)])
+  const syy = sum(ys.map(y => (y - my) ** 2))
+  if (!sol || !(syy > 0)) return put('out2', [t => t.errSing])
+  const [a0, b0, c] = sol, a = a0 - b0 * mx + c * mx * mx, b = b0 - 2 * c * mx
+  const fit = xs.map(x => a + b * x + c * x * x), ssr = sum(ys.map((y, i) => (y - fit[i]) ** 2)), R2 = 1 - ssr / syy
+  // straight line and pearson r
+  const sxx = s2, sxy = S((u, y) => u * (y - my)), bl = sxy / sxx, al = my - bl * mx, rr = sxy / Math.sqrt(sxx * syy)
+  // squared correlation between y and the fitted values
+  const mf = mean(fit), cyf = sum(ys.map((y, i) => (y - my) * (fit[i] - mf))), cff = sum(fit.map(f => (f - mf) ** 2)), ryf2 = cyf * cyf / (syy * cff)
+  // gain over the line: c^2 times the part of x^2 that is not explained by x, divided by S_yy
+  const zs = us.map(u => u * u), mz = mean(zs), g = sum(us.map((u, i) => u * (zs[i] - mz))) / sxx
+  const szx = sum(zs.map((z, i) => (z - mz - g * us[i]) ** 2)), gain = c * c * szx / syy
+  put('out2', [
+    t => t.head2(n, bad),
+    t => t.par(fx(a), fx(b), fx(c)),
+    t => t.lin(fx(al), fx(bl)),
+    '',
+    t => t.r2(fx(R2), fx(ryf2)),
+    t => t.rr(fx(rr), fx(rr * rr)),
+    t => t.gain(fx(R2 - rr * rr), fx(gain)),
+    '',
+    t => t.cs(fx(Math.abs(sxy)), fx(Math.sqrt(sxx * syy)), fx(Math.abs(rr)))
+  ])
+
+  keep('fit', t => {
+    const cv = $('fit'), q = cv.getContext('2d'), x0 = 50, y0 = 20, W = cv.width - x0 - 10, H = cv.height - y0 - 30
+    let xl = Math.min(...xs), xh = Math.max(...xs), yl = Math.min(...ys), yh = Math.max(...ys)
+    const px = (xh - xl) * .05 || 1, py = (yh - yl) * .05 || 1
+    xl -= px; xh += px; yl -= py; yh += py
+    const X = v => x0 + (v - xl) / (xh - xl) * W, Y = v => y0 + H - (v - yl) / (yh - yl) * H
+    q.clearRect(0, 0, cv.width, cv.height); q.font = '11px monospace'
+    q.fillStyle = '#000'; q.fillText(t.fitTitle, 3, 12)
+    q.strokeStyle = '#ccc'; q.strokeRect(x0, y0, W, H)
+    q.fillText(+xl.toFixed(1), x0, y0 + H + 14); q.fillText(+xh.toFixed(1), x0 + W - 30, y0 + H + 14)
+    q.fillText(+yh.toFixed(1), 2, y0 + 10); q.fillText(+yl.toFixed(1), 2, y0 + H)
+    q.save(); q.beginPath(); q.rect(x0, y0, W, H); q.clip()
+    xs.forEach((v, i) => q.fillRect(X(v) - 2, Y(ys[i]) - 2, 4, 4))
+    q.lineWidth = 1.5
+    q.strokeStyle = 'red'; q.beginPath()
+    for (let i = 0; i <= 200; i++) { const x = xl + (xh - xl) * i / 200; i ? q.lineTo(X(x), Y(a + b * x + c * x * x)) : q.moveTo(X(x), Y(a + b * x + c * x * x)) }
+    q.stroke()
+    q.strokeStyle = 'blue'; q.beginPath(); q.moveTo(X(xl), Y(al + bl * xl)); q.lineTo(X(xh), Y(al + bl * xh)); q.stroke()
+    q.restore()
+    q.fillStyle = 'red'; q.fillText(t.legPar, x0 + 8, y0 + 14)
+    q.fillStyle = 'blue'; q.fillText(t.legLin, x0 + 8, y0 + 28)
+  })
+}
+
+$('lang').onchange = () => {
+  lang = $('lang').value
+  try { localStorage.setItem('lang', lang) } catch (e) {}
+  texts()
+  Object.keys(out).forEach(show)
+  Object.values(charts).forEach(f => f(tr()))
+}
+// the downloaded page loads localisation.js from its own folder
+$('dl').onclick = async () => {
+  const save = (blob, name) => { const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; l.click() }
+  const page = (await (await fetch(location.href)).text()).replace('../localisation.js', 'localisation.js')
+  save(new Blob([page], {type: 'text/html'}), 'hw9.html')
+  save(await (await fetch('../localisation.js')).blob(), 'localisation.js')
+}
+
+for (const id of ['lam', 'k', 'm', 'seed1']) $(id).onchange = ex1
+$('run1').onclick = ex1
+for (const id of ['n', 'curv', 'seed2']) $(id).onchange = generate
+$('gen').onclick = generate
+$('run2').onclick = ex2
+texts()
+ex1()
+generate()
+</script>
