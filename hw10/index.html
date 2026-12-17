@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>HW10</title>
+<style>
+body{font:14px monospace;max-width:960px;margin:1em auto;padding:0 1em}
+input{width:4em}
+pre{white-space:pre-wrap}
+canvas{border:1px solid #aaa;max-width:100%;height:auto;margin:2px}
+</style>
+<script src="../localisation.js"></script>
+
+<p><a href="../hw1/">HW1</a> | <a href="../hw2/">HW2</a> | <a href="../hw2-b/">HW2-B</a> | <a href="../hw3/">HW3</a> | <a href="../hw4/">HW4</a> | <a href="../hw5/">HW5</a> | <a href="../hw6/">HW6</a> | <a href="../hw7/">HW7</a> | <a href="../hw8/">HW8</a> | <a href="../hw9/">HW9</a> | <a href="../hw10/">HW10</a> |
+<select id=lang><option value=en>ENG</option><option value=it>ITA</option></select>
+<button id=dl data-t=dl></button></p>
+
+<h3 data-t=h1></h3>
+
+<h3 data-t=hEx1></h3>
+<div data-t=intro1></div>
+<p>T <input id=T value=10> <span data-t=stepsL></span> <input id=n value=1000> m <input id=m value=2000> seed <input id=seed value=1> x0 <input id=x0 value=1>
+<br>GBM: mu <input id=mu value=0.1> sigma <input id=sg value=0.2>
+<br>OU: theta <input id=th value=1> <span data-t=levelL></span> <input id=lv value=2> sigma <input id=so value=0.5>
+<button id=run1 data-t=run></button></p>
+<pre id=out1></pre>
+
+<h3 data-t=hTraj></h3>
+<p data-t=trajNote></p>
+<canvas id=tg width=620 height=240></canvas><canvas id=to width=620 height=240></canvas>
+
+<h3 data-t=hVar></h3>
+<p data-t=varNote></p>
+<canvas id=vt width=620 height=200></canvas>
+
+<h3 data-t=hEx2></h3>
+<div data-t=proof2></div>
+<p data-t=intro2></p>
+<p>lambda_1 <input id=l1 value=2> lambda_2 <input id=l2 value=1> <button id=run2 data-t=run></button></p>
+<pre id=out2></pre>
+<p data-t=pmfNote></p>
+<canvas id=pm width=620 height=200></canvas><canvas id=tv width=620 height=180></canvas>
+
+<h3 data-t=hEx3></h3>
+<div data-t=proof3></div>
+<p data-t=checkNote></p>
+<pre id=out3></pre>
+
+<h3 data-t=notesH></h3>
+<div data-t=notes></div>
+
+<script>
+const $ = id => document.getElementById(id)
+
+let lang = 'en'
+try { lang = localStorage.getItem('lang') || 'en' } catch (e) {}
+const tr = () => LOC[lang].hw10
+
+function texts() {
+  document.documentElement.lang = lang
+  document.title = tr().title
+  $('lang').value = lang
+  document.querySelectorAll('[data-t]').forEach(e => e.innerHTML = tr()[e.dataset.t])
+}
+
+// outputs and charts are kept as functions of the text, so they can be redrawn in the other language
+const out = {}, charts = {}
+const show = id => $(id).textContent = (out[id] || []).map(f => typeof f == 'function' ? f(tr()) : f).join('\n')
+const put = (id, lines) => { out[id] = lines; show(id) }
+const keep = (id, f) => { charts[id] = f; f(tr()) }
+
+function rng(a) {
+  return () => {
+    a = a + 0x6D2B79F5 | 0
+    let t = Math.imul(a ^ a >>> 15, 1 | a)
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
+    return ((t ^ t >>> 14) >>> 0) / 4294967296
+  }
+}
+
+const SQ = Math.sqrt
+const fx = (v, d = 4) => (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v != 0)) ? v.toExponential(2) : v.toFixed(d)
+const avg = v => { let s = 0; for (const x of v) s += x; return s / v.length }
+
+// series with dot: 1 are dots, the others lines; lx, ly: log axes
+function plot(id, title, xs, series, lo, hi, lx, ly, leg = 6) {
+  const c = $(id), g = c.getContext('2d'), x0 = 50, H = c.height - 34, W = c.width - x0 - 10
+  const fX = lx ? Math.log : v => v, fY = ly ? v => Math.log(Math.max(v, lo)) : v => v
+  const X = v => x0 + (fX(v) - fX(xs[0])) / (fX(xs[xs.length - 1]) - fX(xs[0])) * W
+  const Y = v => 18 + H - (fY(v) - fY(lo)) / (fY(hi) - fY(lo)) * H
+  const lab = v => ly ? v.toExponential(0) : String(+v.toFixed(2))
+  g.clearRect(0, 0, c.width, c.height); g.font = '11px monospace'
+  g.fillStyle = '#000'; g.fillText(title, 3, 12)
+  g.strokeStyle = '#ccc'; g.strokeRect(x0, 18, W, H)
+  g.fillText(lab(hi), 2, 26); g.fillText(lab(lo), 2, 18 + H)
+  g.fillText(+xs[0].toFixed(2), x0, 18 + H + 12); g.fillText(+xs[xs.length - 1].toFixed(2), c.width - 40, 18 + H + 12)
+  g.save(); g.beginPath(); g.rect(x0, 18, W, H); g.clip()
+  series.forEach(s => {
+    g.strokeStyle = g.fillStyle = s.color
+    if (s.dot) s.v.forEach((y, i) => g.fillRect(X(xs[i]) - 2, Y(y) - 2, 4, 4))
+    else { g.beginPath(); s.v.forEach((y, i) => i ? g.lineTo(X(xs[i]), Y(y)) : g.moveTo(X(xs[i]), Y(y))); g.stroke() }
+  })
+  g.restore()
+  series.filter(s => s.name).forEach((s, i) => { g.fillStyle = s.color; g.fillText(s.name, x0 + leg, 30 + i * 12) })
+}
+
+// ex. 1
+
+let D = null
+
+function ex1() {
+  const v = id => +$(id).value
+  const T = v('T'), n = Math.round(v('n')), m = Math.round(v('m')), x0 = v('x0'), mu = v('mu'), sg = v('sg'), th = v('th'), lv = v('lv'), so = v('so')
+  if (![T, n, m, x0, mu, sg, th, lv, so].every(Number.isFinite) || !(T > 0 && n >= 10 && m >= 10 && n * m <= 2e7 && x0 > 0 && sg > 0 && so > 0 && th > 0)) return put('out1', [t => t.errEx1])
+  if (th * T / n >= 1) return put('out1', [t => t.errDt])
+  const dt = T / n, sq = SQ(dt), r = rng(Math.round(v('seed')) || 1)
+  const every = Math.max(1, Math.floor(n / 50)), cp = []
+  for (let k = every; k <= n; k += every) cp.push(k)
+  if (cp[cp.length - 1] != n) cp.push(n)
+  const G = cp.map(() => new Float64Array(m)), O = cp.map(() => new Float64Array(m)), draw = 30, pg = [], po = []
+  const thin = Math.max(1, Math.floor(n / 400))
+  let spare = null
+  const normal = () => {
+    if (spare != null) { const z = spare; spare = null; return z }
+    const a = SQ(-2 * Math.log(r() || 1e-12)), b = 2 * Math.PI * r()
+    spare = a * Math.sin(b)
+    return a * Math.cos(b)
+  }
+  for (let j = 0; j < m; j++) {
+    let S = x0, X = x0, c = 0
+    const a = j < draw ? [S] : null, b = j < draw ? [X] : null
+    for (let k = 1; k <= n; k++) {
+      // the same noise drives both processes, only the rule of the step changes
+      const dW = sq * normal()
+      S += mu * S * dt + sg * S * dW
+      X += th * (lv - X) * dt + so * dW
+      if (cp[c] == k) { G[c][j] = S; O[c][j] = X; c++ }
+      if (a && (k % thin == 0 || k == n)) { a.push(S); b.push(X) }
+    }
+    if (a) { pg.push(a); po.push(b) }
+  }
+  const ts = cp.map(k => k * dt)
+  const th1 = { g: t => x0 * Math.exp(mu * t), o: t => lv + (x0 - lv) * Math.exp(-th * t) }
+  const th2 = { g: t => x0 * x0 * Math.exp(2 * mu * t) * (Math.exp(sg * sg * t) - 1), o: t => so * so * (1 - Math.exp(-2 * th * t)) / (2 * th) }
+  const vr = u => { const q = avg(u); let s = 0; for (const x of u) s += (x - q) ** 2; return s / (u.length - 1) }
+  // error of a sample variance from the fourth central moment, since S_T is far from normal
+  const evr = u => { const q = avg(u), s2 = vr(u); return SQ(Math.max(0, avg(u.map(x => (x - q) ** 4)) - s2 * s2) / u.length) }
+  const sT = G[G.length - 1], xT = O[O.length - 1]
+  D = { sT, xT, mS: th1.g(T), mX: th1.o(T), sX: SQ(th2.o(T)) }
+  const row = (k, u, f1, f2) => [
+    t => (k + '  ' + t.meanL).padEnd(34) + fx(avg(u)).padStart(10) + fx(f1(T)).padStart(12) + ('+- ' + fx(SQ(vr(u) / m))).padStart(14),
+    t => (k + '  ' + t.varL).padEnd(34) + fx(vr(u)).padStart(10) + fx(f2(T)).padStart(12) + ('+- ' + fx(evr(u))).padStart(14)
+  ]
+  put('out1', [
+    t => t.head1(T, n, m, fx(dt)),
+    t => t.mcNote,
+    '',
+    t => ''.padEnd(34) + t.measured.padStart(10) + t.theory.padStart(12),
+    ...row('GBM', sT, th1.g, th2.g),
+    ...row('OU ', xT, th1.o, th2.o),
+    '',
+    t => t.limit(fx(lv), fx(so * so / (2 * th)))
+  ])
+
+  const tt = pg[0].map((_, i) => Math.min(i * thin, n) * dt)
+  const fan = (id, key, paths, f1, f2) => {
+    const mid = tt.map(f1), sd = tt.map(t => SQ(f2(t)))
+    let lo = Infinity, hi = -Infinity
+    for (const p of paths) for (const y of p) { if (y < lo) lo = y; if (y > hi) hi = y }
+    mid.forEach((y, i) => { lo = Math.min(lo, y - sd[i]); hi = Math.max(hi, y + sd[i]) })
+    const pad = (hi - lo) * .05
+    keep(id, t => plot(id, t[key], tt, [...paths.map(p => ({ v: p, color: 'rgba(0,0,0,.3)' })),
+      ...[0, 1, -1].map(q => ({ v: mid.map((y, i) => y + q * sd[i]), color: 'red' }))], lo - pad, hi + pad))
+  }
+  fan('tg', 'tgTitle', pg, th1.g, th2.g)
+  fan('to', 'toTitle', po, th1.o, th2.o)
+
+  const vg = G.map(vr), vo = O.map(vr), tg = ts.map(th2.g), to = ts.map(th2.o), all = [...vg, ...vo, ...tg, ...to]
+  keep('vt', t => plot('vt', t.vtTitle, ts, [
+    { v: tg, color: 'red' }, { v: to, color: 'red' },
+    { v: vg, color: '#000', name: 'GBM', dot: 1 }, { v: vo, color: 'blue', name: 'OU', dot: 1 }, { v: [], color: 'red', name: t.theory }],
+    Math.min(...all) / 2, Math.max(...all) * 20, 0, 1))
+  ex3()
+}
+
+// ex. 2
+
+const LF = [0]
+const lfact = k => { while (LF.length <= k) LF.push(LF[LF.length - 1] + Math.log(LF.length)); return LF[k] }
+// P(X_1 = a, X_2 = b) when (X_1, X_2, rest) is multinomial(n; l1/n, l2/n, 1 - (l1+l2)/n)
+function multi(n, l1, l2, a, b) {
+  const c = n - a - b
+  if (c < 0) return 0
+  return Math.exp(lfact(n) - lfact(a) - lfact(b) - lfact(c) + a * Math.log(l1 / n) + b * Math.log(l2 / n) + c * Math.log(1 - (l1 + l2) / n))
+}
+const pois = (l, k) => Math.exp(-l + k * Math.log(l) - lfact(k))
+const bino = (n, l, k) => k > n ? 0 : Math.exp(lfact(n) - lfact(k) - lfact(n - k) + k * Math.log(l / n) + (n - k) * Math.log(1 - l / n))
+
+function ex2() {
+  const l1 = +$('l1').value, l2 = +$('l2').value
+  if (!(l1 > 0 && l2 > 0 && l1 <= 20 && l2 <= 20)) return put('out2', [t => t.errEx2])
+  const top = l => Math.ceil(l + 12 * SQ(l) + 10), A = top(l1), B = top(l2), a = Math.round(l1), b = Math.round(l2)
+  // total variation distance between the joint law of (X_1, X_2) and the product of two poisson laws
+  const dist = n => { let s = 0; for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) s += Math.abs(multi(n, l1, l2, i, j) - pois(l1, i) * pois(l2, j)); return s / 2 }
+  const ns = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].filter(n => n > l1 + l2), ds = ns.map(dist), lim = pois(l1, a) * pois(l2, b)
+  put('out2', [
+    t => '       n' + `P(X_1=${a}, X_2=${b})`.padStart(20) + t.tvCol.padStart(20) + 'cov(X_1, X_2)'.padStart(16),
+    ...ns.map((n, i) => String(n).padStart(8) + multi(n, l1, l2, a, b).toFixed(6).padStart(20) + fx(ds[i], 5).padStart(20) + fx(-l1 * l2 / n, 5).padStart(16)),
+    t => t.limCol.padStart(8) + lim.toFixed(6).padStart(20) + '0'.padStart(20) + '0'.padStart(16)
+  ])
+  const ks = Array.from({ length: Math.ceil(l1 + 4 * SQ(l1)) + 2 }, (_, i) => i), n0 = ns[0], p = ks.map(k => pois(l1, k)), q = ks.map(k => bino(n0, l1, k)), w = ks.map(k => bino(100, l1, k))
+  keep('pm', t => plot('pm', t.pmTitle, ks, [
+    { v: p, color: 'red', name: `Poisson(${l1})` }, { v: q, color: 'blue', name: 'n = ' + n0, dot: 1 }, { v: w, color: '#000', name: 'n = 100', dot: 1 }], 0, Math.max(...p, ...q, ...w) * 1.1, 0, 0, 400))
+  keep('tv', t => plot('tv', t.tvTitle, ns, [
+    { v: ds, color: '#000', name: t.measured, dot: 1 }, { v: ns.map(n => ds[ds.length - 1] * ns[ns.length - 1] / n), color: 'red', name: t.slope }], Math.min(...ds) / 2, Math.max(...ds) * 2, 1, 1, 400))
+}
+
+// ex. 3: the bounds checked on the final values of ex. 1 (S_T > 0 for markov, X_T for chebyshev)
+function ex3() {
+  const { sT, xT, mS, mX, sX } = D
+  const frac = (u, f) => { let c = 0; for (const x of u) if (f(x)) c++; return c / u.length }
+  const line = (name, p, b) => name.padEnd(34) + p.toFixed(4).padStart(10) + b.toFixed(4).padStart(10)
+  put('out3', [
+    t => t.markHead(fx(mS)),
+    t => ''.padEnd(34) + t.measured.padStart(10) + t.bound.padStart(10),
+    ...[1.5, 2, 3, 4].map(k => line(`P(S_T >= ${fx(k * mS)})`, frac(sT, x => x >= k * mS), 1 / k)),
+    '',
+    t => t.chebHead(fx(mX), fx(sX)),
+    t => ''.padEnd(34) + t.measured.padStart(10) + t.bound.padStart(10),
+    ...[1.5, 2, 3, 4].map(k => t => line(`P(|X_T - ${t.meanW}| >= ${k} sd)`, frac(xT, x => Math.abs(x - mX) >= k * sX), 1 / (k * k)))
+  ])
+}
+
+$('lang').onchange = () => {
+  lang = $('lang').value
+  try { localStorage.setItem('lang', lang) } catch (e) {}
+  texts()
+  Object.keys(out).forEach(show)
+  Object.values(charts).forEach(f => f(tr()))
+}
+// the downloaded page loads localisation.js from its own folder
+$('dl').onclick = async () => {
+  const save = (blob, name) => { const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; l.click() }
+  const page = (await (await fetch(location.href)).text()).replace('../localisation.js', 'localisation.js')
+  save(new Blob([page], {type: 'text/html'}), 'hw10.html')
+  save(await (await fetch('../localisation.js')).blob(), 'localisation.js')
+}
+
+for (const id of ['T', 'n', 'm', 'seed', 'x0', 'mu', 'sg', 'th', 'lv', 'so']) $(id).onchange = ex1
+$('run1').onclick = ex1
+for (const id of ['l1', 'l2']) $(id).onchange = ex2
+$('run2').onclick = ex2
+texts()
+ex1()
+ex2()
+</script>

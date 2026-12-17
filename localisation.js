@@ -878,6 +878,103 @@ with a difference of only 4.6e-6. When the true relation is linear the differenc
     fitTitle: 'data, least squares parabola and line',
     legPar: 'parabola',
     legLin: 'line'
+  },
+  hw10: {
+    title: 'HW10 - GBM and Ornstein-Uhlenbeck, Poisson limit, Markov and Chebyshev',
+    dl: 'download',
+    h1: 'HW10 - geometric Brownian motion and Ornstein-Uhlenbeck, Poisson limit of the multinomial, Markov and Chebyshev inequalities',
+    hEx1: 'Ex. 1 - geometric Brownian motion and mean reversion',
+    intro1: `<p>Both processes are simulated with the Euler scheme on the same grid of n steps of length dt = T/n, starting from x0.
+At every step one normal increment dW with variance dt is drawn and used by both processes, so the two trajectories differ only in the rule of the step, not in the noise:</p>
+<pre>GBM:  S <- S + mu S dt + sigma S dW            dS = mu S dt + sigma S dW
+OU:   X <- X + theta (level - X) dt + sigma dW  dX = theta (level - X) dt + sigma dW</pre>
+<p>In the GBM the drift and the noise are proportional to the current value, so the process changes by a percentage and stays positive.
+In the OU the drift is a force that pulls the process back to the level, proportional to the distance from it, and the noise is additive.
+Their exact moments are</p>
+<pre>GBM:  E[S_t] = x0 e^(mu t),                   Var(S_t) = x0^2 e^(2 mu t) (e^(sigma^2 t) - 1)
+OU:   E[X_t] = level + (x0 - level) e^(-theta t),  Var(X_t) = sigma^2 (1 - e^(-2 theta t)) / (2 theta)</pre>`,
+    stepsL: 'steps n',
+    levelL: 'level',
+    run: 'run',
+    hTraj: '1. trajectories',
+    trajNote: 'grey: the first 30 of the m trajectories, GBM above and OU below, red: the theoretical mean and plus or minus one standard deviation',
+    hVar: '2. variance against time',
+    varNote: 'log scale, dots: variance over the m trajectories, black GBM and blue OU, red: theory',
+    hEx2: 'Ex. 2 - the Poisson distribution as the limit of the multinomial',
+    proof2: `<p>Setup. In each of n independent trials the outcome falls into one of r + 1 cells: cell i (i = 1 .. r) with probability p_i = lambda_i / n, and the last cell, the one in which nothing happens, with the remaining probability.
+The counts (X_1, ..., X_r) of the first r cells are then multinomial. The lambda_i stay fixed as n grows, so the cells become rarer while the trials become more numerous, and the expected count E[X_i] = n p_i = lambda_i does not change.</p>
+<p>Limit. Write A = a_1 + ... + a_r, L = lambda_1 + ... + lambda_r and c = n - A for the count of the last cell:</p>
+<pre>P(X_1 = a_1, ..., X_r = a_r) = n! / (a_1! ... a_r! c!) * prod_i (lambda_i / n)^(a_i) * (1 - L/n)^(n-A)
+
+  = [n (n-1) ... (n-A+1) / n^A] * prod_i (lambda_i^(a_i) / a_i!) * (1 - L/n)^n * (1 - L/n)^(-A)</pre>
+<p>As n grows the first bracket is a product of A factors (n-j)/n, each tending to 1, so it tends to 1; (1 - L/n)^n tends to e^(-L); and (1 - L/n)^(-A) tends to 1. The middle factor does not depend on n. Hence</p>
+<pre>P(X_1 = a_1, ..., X_r = a_r) -> prod_i e^(-lambda_i) lambda_i^(a_i) / a_i!</pre>
+<p>which is the product of r Poisson probabilities with means lambda_i. So in the limit the counts are independent and each is Poisson(lambda_i).</p>
+<p>Marginals and dependence. For r = 1 the multinomial is the binomial(n, lambda/n) and the same computation gives the Poisson(lambda) limit, the law of rare events.
+At finite n the counts are not independent, because the n trials are shared: Cov(X_i, X_j) = -n p_i p_j = -lambda_i lambda_j / n for i different from j, which is negative and tends to 0 like 1/n. The competition between the cells disappears in the limit.</p>`,
+    intro2: 'The table below evaluates the multinomial probability for r = 2 cells with means lambda_1 and lambda_2 and increasing n, next to its limit, together with the total variation distance between the joint law of (X_1, X_2) and the product of the two Poisson laws, and the covariance.',
+    pmfNote: 'left: the law of X_1 for two values of n (dots) against Poisson(lambda_1) (red); right: total variation distance against n, log scale, red: a line proportional to 1/n',
+    hEx3: "Ex. 3 - Markov's and Chebyshev's inequalities",
+    proof3: `<p>Markov. Let X >= 0 and a > 0. The pointwise inequality X >= a 1{X >= a} holds, because when X >= a the right side is a, which is at most X, and otherwise the right side is 0, which is at most X.
+Expectation is monotone and E[1{X >= a}] = P(X >= a), so taking expectations of both sides:</p>
+<pre>E[X] >= a P(X >= a)      hence      P(X >= a) <= E[X] / a</pre>
+<p>The same argument written out with sums, for a discrete X, drops the terms below a and then replaces each remaining x by a:</p>
+<pre>E[X] = sum_x x P(X = x) >= sum_(x >= a) x P(X = x) >= a sum_(x >= a) P(X = x) = a P(X >= a)</pre>
+<p>and for a continuous X with density f it is the same with integrals:</p>
+<pre>E[X] = int_0^inf x f(x) dx >= int_a^inf x f(x) dx >= a int_a^inf f(x) dx = a P(X >= a)</pre>
+<p>Both steps only drop non-negative quantities, which is where X >= 0 is used: without it the first step can fail.</p>
+<p>Chebyshev. Let X have mean mu and finite variance sigma^2 > 0, and let k > 0. The variable Y = (X - mu)^2 is non-negative, so Markov applies to it with a = k^2 sigma^2.
+The two events are the same, since squaring is increasing on non-negative numbers:</p>
+<pre>P(|X - mu| >= k sigma) = P((X - mu)^2 >= k^2 sigma^2) <= E[(X - mu)^2] / (k^2 sigma^2) = sigma^2 / (k^2 sigma^2) = 1 / k^2</pre>
+<p>This holds for discrete and continuous variables alike, because it only uses Markov, which was proved for both.</p>
+<p>Both bounds are attained, so they cannot be improved without further assumptions. Markov is an equality for the variable that is a with probability p and 0 otherwise, since then E[X] = p a and P(X >= a) = p = E[X]/a.
+Chebyshev is an equality for the variable that is mu + k sigma or mu - k sigma with probability 1/(2k^2) each and mu with the rest, whose variance is sigma^2 and for which P(|X - mu| >= k sigma) = 1/k^2.</p>`,
+    checkNote: 'the bounds checked on the final values of Ex. 1: Markov on S_T, which is positive, and Chebyshev on X_T, using the theoretical mean and standard deviation',
+    notesH: 'notes',
+    notes: `<p>Ex. 1, the simulation. With T = 10, n = 1000 steps, m = 2000 trajectories and x0 = 1, the GBM with mu = 0.1 and sigma = 0.2 ends with mean 2.7173 against the theoretical
+x0 e^(mu T) = 2.7183 and variance 3.5740 against 3.6341, and the OU with theta = 1, level = 2 and sigma = 0.5 ends with mean 1.9950 against 2.0000 and variance 0.1229 against 0.1250,
+all within the Monte Carlo error printed next to them. Part of the small gap is the discretisation of the Euler scheme, which is exact only in the limit dt -> 0: with dt = 0.01 it gives
+the GBM mean x0 (1 + mu dt)^n = 2.7169 instead of 2.7183 and the OU variance 0.1256 instead of 0.1250, differences well below the Monte Carlo error.</p>
+<p>Ex. 1, comparison of the trajectories. The two pictures in section 1 differ in three ways. The GBM is multiplicative: it never touches 0, its mean grows exponentially,
+and since log S is a Brownian motion with drift, S_T is lognormal, so the trajectories spread out more and more and the distribution becomes strongly asymmetric, with many values
+below the mean and a few far above it. The OU is mean-reverting: the drift always points towards the level, with a force proportional to the distance, so a trajectory that moves away is pulled back,
+it can cross the level and take negative values if the level is low enough, and the memory of the starting point decays like e^(-theta t), that is with a time constant 1/theta = 1 here, so after
+a few units of time the process has forgotten x0. The difference is clearest in section 2: the variance of the GBM keeps growing with no limit, while the variance of the OU saturates at
+sigma^2 / (2 theta) = 0.1250 and the fan of trajectories stops widening, because the process reaches the stationary distribution, normal with mean equal to the level and that variance.
+In short, the GBM has a constant variance of the relative change and no equilibrium, the OU has a constant variance of the absolute change and an equilibrium it returns to.</p>
+<p>Ex. 2, the Poisson limit. The proof above is checked by the table. With lambda_1 = 2 and lambda_2 = 1 the multinomial probability P(X_1 = 2, X_2 = 1) goes from 0.118590 at n = 10 to
+0.101100 at n = 100 and 0.099589 at n = 10000, against the limit 0.099574 given by the product of the two Poisson probabilities. The total variation distance between the joint law and the product
+of the Poisson laws, which bounds the error on every possible event at once, falls from 0.08641 at n = 10 to 7.51e-5 at n = 10000, that is proportional to 1/n: in the chart on the right the points
+follow the red line of slope 1/n. The covariance -lambda_1 lambda_2 / n goes to 0 at the same rate, so the two counts become independent. The chart on the left shows the same thing for one cell:
+the binomial(n, lambda_1/n) is already close to Poisson(lambda_1) at n = 100 and indistinguishable from it at n = 10000.</p>
+<p>Ex. 3, the inequalities on the data. The table applies the two bounds to the final values of the processes of Ex. 1. Both hold, with a wide margin: for the GBM, P(S_T >= 2 E[S_T]) is 0.0790
+against the Markov bound 1/2, and P(S_T >= 4 E[S_T]) is 0.0055 against 1/4; for the OU, P(|X_T - mean| >= 2 sd) is 0.0465 against the Chebyshev bound 1/4, and at 3 standard deviations it is
+0.0020 against 1/9. The gap is expected, because the two inequalities use only the mean, and the mean with the variance, and must hold for every distribution with those moments, including the
+extreme ones that attain them. When the distribution is known the bounds can be improved: X_T is normal here, so its true tail at 2 standard deviations is 0.0455, close to the measured 0.0465
+and five times smaller than the Chebyshev bound. The value of the two inequalities is not their accuracy but that they need almost no assumptions, which is what makes them the standard tool
+for proving convergence results, as in the weak law of large numbers.</p>`,
+    errEx1: 'T, x0, sigma and theta must be positive, n and m at least 10, and n*m at most 2e7',
+    errDt: 'theta T / n must be smaller than 1, otherwise the Euler scheme is unstable: raise n',
+    head1: (T, n, m, dt) => `T = ${T},  n = ${n} steps,  dt = ${dt},  m = ${m} trajectories`,
+    mcNote: 'the +- is the Monte Carlo error expected from the finite number of trajectories',
+    measured: 'measured',
+    theory: 'theory',
+    meanL: 'mean of the final value',
+    varL: 'variance of the final value',
+    limit: (lv, v) => `OU stationary distribution: normal with mean ${lv} and variance sigma^2/(2 theta) = ${v}`,
+    tgTitle: 'GBM trajectories',
+    toTitle: 'OU trajectories',
+    vtTitle: 'variance against time',
+    errEx2: 'lambda_1 and lambda_2 must be between 0 and 20',
+    tvCol: 'total variation',
+    limCol: 'limit',
+    pmTitle: 'law of X_1 and Poisson(lambda_1)',
+    tvTitle: 'total variation distance against n',
+    slope: 'proportional to 1/n',
+    markHead: m => `Markov on S_T >= a,  E[S_T] = ${m}`,
+    bound: 'bound',
+    meanW: 'mean',
+    chebHead: (m, s) => `Chebyshev on X_T,  mean ${m},  sd ${s}`
   }
 },
 it: {
@@ -1758,6 +1855,103 @@ con una differenza di appena 4.6e-6. Quando la relazione vera è lineare la diff
     fitTitle: 'dati, parabola e retta dei minimi quadrati',
     legPar: 'parabola',
     legLin: 'retta'
+  },
+  hw10: {
+    title: 'HW10 - GBM e Ornstein-Uhlenbeck, limite di Poisson, Markov e Chebyshev',
+    dl: 'scarica',
+    h1: 'HW10 - moto browniano geometrico e Ornstein-Uhlenbeck, limite di Poisson della multinomiale, disuguaglianze di Markov e Chebyshev',
+    hEx1: 'Ex. 1 - moto browniano geometrico e ritorno alla media',
+    intro1: `<p>Entrambi i processi sono simulati con lo schema di Eulero sulla stessa griglia di n passi di lunghezza dt = T/n, a partire da x0.
+A ogni passo viene estratto un incremento normale dW con varianza dt, usato da entrambi i processi, quindi le due traiettorie differiscono solo per la regola del passo, non per il rumore:</p>
+<pre>GBM:  S <- S + mu S dt + sigma S dW            dS = mu S dt + sigma S dW
+OU:   X <- X + theta (level - X) dt + sigma dW  dX = theta (level - X) dt + sigma dW</pre>
+<p>Nel GBM la deriva e il rumore sono proporzionali al valore corrente, quindi il processo varia in percentuale e resta positivo.
+Nell'OU la deriva è una forza che riporta il processo verso il livello, proporzionale alla distanza da esso, e il rumore è additivo.
+I momenti esatti sono</p>
+<pre>GBM:  E[S_t] = x0 e^(mu t),                   Var(S_t) = x0^2 e^(2 mu t) (e^(sigma^2 t) - 1)
+OU:   E[X_t] = level + (x0 - level) e^(-theta t),  Var(X_t) = sigma^2 (1 - e^(-2 theta t)) / (2 theta)</pre>`,
+    stepsL: 'passi n',
+    levelL: 'livello',
+    run: 'esegui',
+    hTraj: '1. traiettorie',
+    trajNote: 'grigio: le prime 30 delle m traiettorie, GBM sopra e OU sotto, rosso: la media teorica e più o meno una deviazione standard',
+    hVar: '2. varianza in funzione del tempo',
+    varNote: 'scala logaritmica, punti: varianza sulle m traiettorie, nero GBM e blu OU, rosso: teoria',
+    hEx2: 'Ex. 2 - la distribuzione di Poisson come limite della multinomiale',
+    proof2: `<p>Impostazione. In ognuna di n prove indipendenti il risultato cade in una di r + 1 celle: la cella i (i = 1 .. r) con probabilità p_i = lambda_i / n, e l'ultima cella, quella in cui non succede nulla, con la probabilità restante.
+I conteggi (X_1, ..., X_r) delle prime r celle sono allora multinomiali. I lambda_i restano fissi al crescere di n, quindi le celle diventano più rare mentre le prove diventano più numerose, e il conteggio atteso E[X_i] = n p_i = lambda_i non cambia.</p>
+<p>Limite. Posti A = a_1 + ... + a_r, L = lambda_1 + ... + lambda_r e c = n - A il conteggio dell'ultima cella:</p>
+<pre>P(X_1 = a_1, ..., X_r = a_r) = n! / (a_1! ... a_r! c!) * prod_i (lambda_i / n)^(a_i) * (1 - L/n)^(n-A)
+
+  = [n (n-1) ... (n-A+1) / n^A] * prod_i (lambda_i^(a_i) / a_i!) * (1 - L/n)^n * (1 - L/n)^(-A)</pre>
+<p>Al crescere di n la prima parentesi è un prodotto di A fattori (n-j)/n, ciascuno tendente a 1, quindi tende a 1; (1 - L/n)^n tende a e^(-L); e (1 - L/n)^(-A) tende a 1. Il fattore centrale non dipende da n. Quindi</p>
+<pre>P(X_1 = a_1, ..., X_r = a_r) -> prod_i e^(-lambda_i) lambda_i^(a_i) / a_i!</pre>
+<p>che è il prodotto di r probabilità di Poisson con medie lambda_i. Nel limite, quindi, i conteggi sono indipendenti e ciascuno è Poisson(lambda_i).</p>
+<p>Marginali e dipendenza. Per r = 1 la multinomiale è la binomiale(n, lambda/n) e lo stesso calcolo dà il limite Poisson(lambda), la legge degli eventi rari.
+Per n finito i conteggi non sono indipendenti, perché le n prove sono condivise: Cov(X_i, X_j) = -n p_i p_j = -lambda_i lambda_j / n per i diverso da j, che è negativa e tende a 0 come 1/n. La competizione tra le celle sparisce nel limite.</p>`,
+    intro2: 'La tabella qui sotto calcola la probabilità multinomiale per r = 2 celle con medie lambda_1 e lambda_2 e n crescente, accanto al suo limite, insieme alla distanza in variazione totale tra la legge congiunta di (X_1, X_2) e il prodotto delle due leggi di Poisson, e alla covarianza.',
+    pmfNote: 'a sinistra: la legge di X_1 per due valori di n (punti) confrontata con Poisson(lambda_1) (rosso); a destra: distanza in variazione totale in funzione di n, scala logaritmica, rosso: una retta proporzionale a 1/n',
+    hEx3: 'Ex. 3 - disuguaglianze di Markov e di Chebyshev',
+    proof3: `<p>Markov. Siano X >= 0 e a > 0. Vale la disuguaglianza puntuale X >= a 1{X >= a}, perché quando X >= a il secondo membro vale a, che è al più X, e altrimenti vale 0, che è al più X.
+Il valore atteso è monotono e E[1{X >= a}] = P(X >= a), quindi prendendo il valore atteso di entrambi i membri:</p>
+<pre>E[X] >= a P(X >= a)      da cui      P(X >= a) <= E[X] / a</pre>
+<p>Lo stesso ragionamento scritto con le somme, per una X discreta, scarta i termini sotto a e poi sostituisce a ogni x rimasto il valore a:</p>
+<pre>E[X] = somma_x x P(X = x) >= somma_(x >= a) x P(X = x) >= a somma_(x >= a) P(X = x) = a P(X >= a)</pre>
+<p>e per una X continua con densità f è lo stesso con gli integrali:</p>
+<pre>E[X] = int_0^inf x f(x) dx >= int_a^inf x f(x) dx >= a int_a^inf f(x) dx = a P(X >= a)</pre>
+<p>Entrambi i passaggi scartano solo quantità non negative, ed è qui che serve X >= 0: senza questa ipotesi il primo passaggio può fallire.</p>
+<p>Chebyshev. Sia X con media mu e varianza finita sigma^2 > 0, e sia k > 0. La variabile Y = (X - mu)^2 è non negativa, quindi le si può applicare Markov con a = k^2 sigma^2.
+I due eventi coincidono, perché elevare al quadrato è crescente sui numeri non negativi:</p>
+<pre>P(|X - mu| >= k sigma) = P((X - mu)^2 >= k^2 sigma^2) <= E[(X - mu)^2] / (k^2 sigma^2) = sigma^2 / (k^2 sigma^2) = 1 / k^2</pre>
+<p>Vale sia per variabili discrete sia per variabili continue, perché usa solo Markov, che è stata dimostrata per entrambe.</p>
+<p>Entrambi i limiti sono raggiunti, quindi non si possono migliorare senza ipotesi aggiuntive. Markov è un'uguaglianza per la variabile che vale a con probabilità p e 0 altrimenti, perché allora E[X] = p a e P(X >= a) = p = E[X]/a.
+Chebyshev è un'uguaglianza per la variabile che vale mu + k sigma o mu - k sigma con probabilità 1/(2k^2) ciascuno e mu nei casi restanti, che ha varianza sigma^2 e per cui P(|X - mu| >= k sigma) = 1/k^2.</p>`,
+    checkNote: "i limiti verificati sui valori finali dell'Ex. 1: Markov su S_T, che è positivo, e Chebyshev su X_T, usando media e deviazione standard teoriche",
+    notesH: 'note',
+    notes: `<p>Ex. 1, la simulazione. Con T = 10, n = 1000 passi, m = 2000 traiettorie e x0 = 1, il GBM con mu = 0.1 e sigma = 0.2 termina con media 2.7173 contro il valore teorico
+x0 e^(mu T) = 2.7183 e varianza 3.5740 contro 3.6341, e l'OU con theta = 1, livello = 2 e sigma = 0.5 termina con media 1.9950 contro 2.0000 e varianza 0.1229 contro 0.1250,
+tutti entro l'errore Monte Carlo stampato accanto. Una parte del piccolo scarto è la discretizzazione dello schema di Eulero, esatto solo nel limite dt -> 0: con dt = 0.01 dà
+una media del GBM pari a x0 (1 + mu dt)^n = 2.7169 invece di 2.7183 e una varianza dell'OU di 0.1256 invece di 0.1250, differenze ben sotto l'errore Monte Carlo.</p>
+<p>Ex. 1, confronto tra le traiettorie. Le due figure della sezione 1 differiscono in tre aspetti. Il GBM è moltiplicativo: non tocca mai lo 0, la sua media cresce in modo esponenziale,
+e poiché log S è un moto browniano con deriva, S_T è lognormale, quindi le traiettorie si allargano sempre di più e la distribuzione diventa fortemente asimmetrica, con molti valori
+sotto la media e pochi molto sopra. L'OU ritorna alla media: la deriva punta sempre verso il livello, con una forza proporzionale alla distanza, quindi una traiettoria che si allontana viene richiamata,
+può attraversare il livello e assumere valori negativi se il livello è abbastanza basso, e la memoria del punto di partenza si attenua come e^(-theta t), cioè con una costante di tempo 1/theta = 1 qui, quindi dopo
+poche unità di tempo il processo ha dimenticato x0. La differenza si vede meglio nella sezione 2: la varianza del GBM continua a crescere senza limite, mentre la varianza dell'OU si stabilizza su
+sigma^2 / (2 theta) = 0.1250 e il ventaglio delle traiettorie smette di allargarsi, perché il processo raggiunge la distribuzione stazionaria, normale con media pari al livello e quella varianza.
+In sintesi, il GBM ha varianza costante della variazione relativa e nessun equilibrio, l'OU ha varianza costante della variazione assoluta e un equilibrio a cui torna.</p>
+<p>Ex. 2, il limite di Poisson. La dimostrazione sopra è verificata dalla tabella. Con lambda_1 = 2 e lambda_2 = 1 la probabilità multinomiale P(X_1 = 2, X_2 = 1) passa da 0.118590 per n = 10 a
+0.101100 per n = 100 e 0.099589 per n = 10000, contro il limite 0.099574 dato dal prodotto delle due probabilità di Poisson. La distanza in variazione totale tra la legge congiunta e il prodotto
+delle leggi di Poisson, che limita l'errore su tutti gli eventi possibili insieme, cala da 0.08641 per n = 10 a 7.51e-5 per n = 10000, cioè in modo proporzionale a 1/n: nel grafico di destra i punti
+seguono la retta rossa di pendenza 1/n. La covarianza -lambda_1 lambda_2 / n tende a 0 alla stessa velocità, quindi i due conteggi diventano indipendenti. Il grafico di sinistra mostra la stessa cosa per una cella:
+la binomiale(n, lambda_1/n) è già vicina a Poisson(lambda_1) per n = 100 e indistinguibile da essa per n = 10000.</p>
+<p>Ex. 3, le disuguaglianze sui dati. La tabella applica i due limiti ai valori finali dei processi dell'Ex. 1. Valgono entrambi, con ampio margine: per il GBM, P(S_T >= 2 E[S_T]) è 0.0790
+contro il limite di Markov 1/2, e P(S_T >= 4 E[S_T]) è 0.0055 contro 1/4; per l'OU, P(|X_T - media| >= 2 sd) è 0.0465 contro il limite di Chebyshev 1/4, e a 3 deviazioni standard è
+0.0020 contro 1/9. Lo scarto è atteso, perché le due disuguaglianze usano solo la media, e la media con la varianza, e devono valere per ogni distribuzione con quei momenti, comprese quelle
+estreme che li raggiungono. Quando la distribuzione è nota i limiti si possono migliorare: qui X_T è normale, quindi la sua coda vera a 2 deviazioni standard è 0.0455, vicina allo 0.0465 misurato
+e cinque volte più piccola del limite di Chebyshev. Il valore delle due disuguaglianze non è la loro precisione ma il fatto che richiedono quasi nessuna ipotesi, ed è questo che le rende lo strumento
+standard per dimostrare risultati di convergenza, come nella legge debole dei grandi numeri.</p>`,
+    errEx1: 'T, x0, sigma e theta devono essere positivi, n e m almeno 10, e n*m al massimo 2e7',
+    errDt: 'theta T / n deve essere minore di 1, altrimenti lo schema di Eulero è instabile: aumenta n',
+    head1: (T, n, m, dt) => `T = ${T},  n = ${n} passi,  dt = ${dt},  m = ${m} traiettorie`,
+    mcNote: "il +- è l'errore Monte Carlo dovuto al numero finito di traiettorie",
+    measured: 'misurato',
+    theory: 'teoria',
+    meanL: 'media del valore finale',
+    varL: 'varianza del valore finale',
+    limit: (lv, v) => `distribuzione stazionaria dell'OU: normale con media ${lv} e varianza sigma^2/(2 theta) = ${v}`,
+    tgTitle: 'traiettorie GBM',
+    toTitle: 'traiettorie OU',
+    vtTitle: 'varianza in funzione del tempo',
+    errEx2: 'lambda_1 e lambda_2 devono essere tra 0 e 20',
+    tvCol: 'variazione totale',
+    limCol: 'limite',
+    pmTitle: 'legge di X_1 e Poisson(lambda_1)',
+    tvTitle: 'distanza in variazione totale in funzione di n',
+    slope: 'proporzionale a 1/n',
+    markHead: m => `Markov su S_T >= a,  E[S_T] = ${m}`,
+    bound: 'limite',
+    meanW: 'media',
+    chebHead: (m, s) => `Chebyshev su X_T,  media ${m},  sd ${s}`
   }
 }
 }
